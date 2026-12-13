@@ -46,7 +46,7 @@ Builds, stages the payload, zips it to `artifacts/release/` and writes a `.recei
 
 ## Install
 
-Refuses while EscapeFromTarkov (or the SPT server from the same install) is running. Files are plainly overwritten (nothing is deleted or backed up). Server mods ship `config.defaults.json`; the mod creates `config.json` from it on first start, so your edits in `config.json` survive updates, and settings missing from it use the defaults. The install receipt goes to `artifacts/install-receipt.json`.
+Client parts need EscapeFromTarkov closed; server parts need the SPT server of the same install stopped and started again afterwards (the server loads mods only at start). The server may keep running for a client-only install, and the game may stay open, outside a raid, for a server-only install. Files are plainly overwritten (nothing is deleted or backed up). Server mods ship `config.defaults.json`; the mod creates `config.json` from it on first start, so your edits in `config.json` survive updates, and settings missing from it use the defaults. The install receipt goes to `artifacts/install-receipt.json`.
 
 ```powershell
 .\scripts\Build.ps1 -Install

@@ -9,8 +9,10 @@ hashes, and writes <zip>.receipt.json. Nothing is installed unless -Install is g
 Client payload: BepInEx/plugins/<Name>/ and, when src/<Name>.Patcher exists, BepInEx/patchers/<Name>/. Never .pdb.
 Server payload: SPT_Runtime/user/mods/<Name>/ with config.defaults.json. config.json is user-owned and never shipped;
 the mod creates it from the defaults on first start.
--Install refuses while EscapeFromTarkov (or the SPT server of the target install, for server mods)
-is running, overwrites the payload files in place (no backup, nothing deleted), and writes
+-Install refuses client parts while EscapeFromTarkov runs, and server parts while the SPT server of the target
+install runs (stop it, install, start it again: the server only loads mods at start). Neither depends on the other:
+a client-only install is fine with the server running, and a server-only install is fine while the game is open
+(outside a raid). It overwrites the payload files in place (no backup, nothing deleted) and writes
 artifacts/install-receipt.json.
 .PARAMETER Configuration
 Build configuration. Default Release.
@@ -207,13 +209,14 @@ Write-Output "Receipt: $zip.receipt.json"
 
 # --- install (explicit only) ----------------------------------------------------------------------------
 if ($Install) {
-    if (Get-Process -Name 'EscapeFromTarkov' -ErrorAction SilentlyContinue) { throw 'EscapeFromTarkov is running; close the game before installing.' }
+    # Client parts are loaded by the game, server parts by the server; each only needs its own process stopped.
+    if ($hasClient -and (Get-Process -Name 'EscapeFromTarkov' -ErrorAction SilentlyContinue)) { throw 'EscapeFromTarkov is running; close the game before installing client parts.' }
     if ($hasServer) {
         foreach ($server in @(Get-Process -Name 'SPT.Server' -ErrorAction SilentlyContinue)) {
             $serverPath = $null
             try { $serverPath = $server.Path } catch { $serverPath = $null }
-            if ([string]::IsNullOrWhiteSpace($serverPath)) { throw "An SPT.Server process (id $($server.Id)) is running and its path cannot be read; stop it before installing." }
-            if ($serverPath.StartsWith($SptInstallPath + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "SPT.Server from $SptInstallPath is running (id $($server.Id)); stop it before installing." }
+            if ([string]::IsNullOrWhiteSpace($serverPath)) { throw "An SPT.Server process (id $($server.Id)) is running and its path cannot be read; stop it before installing server parts, then start it again." }
+            if ($serverPath.StartsWith($SptInstallPath + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "SPT.Server from $SptInstallPath is running (id $($server.Id)); stop it before installing server parts, then start it again (the server loads mods only at start)." }
         }
     }
 
