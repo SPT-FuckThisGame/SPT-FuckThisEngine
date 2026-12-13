@@ -24,8 +24,9 @@ namespace FuckThisEngine.Freecam;
 /// (<see cref="MyPlayerRoomChangedEvent"/>) therefore keep using the body's room while the camera flies elsewhere.
 /// While the camera is detached this component resolves the room from the listener position instead, parks the
 /// player's own trigger updates in shadow lists, and restores them when the camera returns to the player. It
-/// also lifts the player's helmet/headset muffling for the detached camera, and drives the indoor/outdoor
-/// environment through <see cref="ListenerEnvironment"/>.
+/// also lifts the player's helmet/headset muffling for the detached camera, drives the indoor/outdoor environment
+/// through <see cref="ListenerEnvironment"/>, and moves the occlusion listener position
+/// (<see cref="SpatialAudioOccluder.ListenerPos"/>, which EFT takes from the local player's body) to the camera.
 /// </remarks>
 internal sealed class ListenerRoomFollower : MonoBehaviour
 {
@@ -42,6 +43,9 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
     private static readonly List<ISpatialAudioRoom> ShadowIndoor = new(8);
     private static readonly List<ISpatialAudioRoom> ShadowOutdoor = new(8);
 
+    /// <summary>One debug line per detach confirming the occluder listener override fires.</summary>
+    private static bool _listenerPosLogged;
+
     private Vector3 _lastResolvedPosition;
 
     #endregion
@@ -54,6 +58,7 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
         harmony.CreateClassProcessor(typeof(AddListenerRoomPatch)).Patch();
         harmony.CreateClassProcessor(typeof(RemoveListenerRoomPatch)).Patch();
         harmony.CreateClassProcessor(typeof(UpdatePhonesPatch)).Patch();
+        harmony.CreateClassProcessor(typeof(OccluderListenerPosPatch)).Patch();
         ListenerEnvironment.Install(harmony);
         host.AddComponent<ListenerRoomFollower>();
     }
@@ -123,6 +128,7 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
         ShadowOutdoor.AddRange(storage.list_4);
         _ownedStorage = storage;
         ListenerEnvironment.Take();
+        _listenerPosLogged = false;
         ApplyDetachedHearing(player);
         Plugin.LogDebug("Listener room follows the detached camera.");
     }
@@ -327,6 +333,33 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
             }
 
             ApplyDetachedHearing(__instance);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Skipping prefix: every occluder (obstruction rays, propagation, distance and height curves) measures from
+    /// <c>GamePlayerOwner.MyPlayer.PlayerColliderPointOnCenterAxis(0.5f)</c> whenever a local player exists, i.e. from
+    /// the body, not the listener. While detached it returns the occluder's own listener transform instead, which is
+    /// what vanilla uses when there is no local player. Runs per occlusion update: no allocations.
+    /// </summary>
+    [HarmonyPatch(typeof(SpatialAudioOccluder), nameof(SpatialAudioOccluder.ListenerPos), MethodType.Getter)]
+    private static class OccluderListenerPosPatch
+    {
+        private static bool Prefix(SpatialAudioOccluder __instance, ref Vector3 __result, bool __runOriginal)
+        {
+            if (!__runOriginal || _ownedStorage == null || __instance.ListenerTransform == null)
+            {
+                return __runOriginal;
+            }
+
+            __result = __instance.ListenerTransform.position;
+            if (!_listenerPosLogged)
+            {
+                _listenerPosLogged = true;
+                Plugin.LogDebug("Occlusion listener position follows the detached camera.");
+            }
+
             return false;
         }
     }
