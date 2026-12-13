@@ -2,6 +2,7 @@ using System;
 using BepInEx;
 using BepInEx.Logging;
 using FuckThisEngine.Freecam;
+using FuckThisEngine.Gunshots;
 using HarmonyLib;
 
 namespace FuckThisEngine;
@@ -20,6 +21,13 @@ public sealed class Plugin : BaseUnityPlugin
         _harmony = new Harmony(PluginInfo.Guid);
         TryStart("Freecam audio", () => ListenerRoomFollower.Install(_harmony, gameObject));
         TryStart("Freecam culling", () => CullingRoomFollower.Install(gameObject));
+        TryStart("Gunshot bank repair", () => BankRepair.Install(_harmony));
+        TryStart("Gunshot long-range release", () => LongRangeRelease.Install(_harmony));
+        TryStart("Gunshot spatial audio guard", () => SpatialAudioGuard.Install(_harmony));
+        TryStart("Gunshot occlusion through tail", () => OcclusionThroughTail.Install(_harmony));
+        TryStart("Gunshot reverb occlusion", () => ReverbOcclusion.Install(_harmony, gameObject));
+        TryStart("Gunshot crack on every shot", () => CrackEveryShot.Install(_harmony));
+        TryStart("Sound probe", SoundProbe.Install);
         Log.LogInfo(PluginInfo.Name + " " + PluginInfo.Version + " loaded.");
     }
 
@@ -35,6 +43,9 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void OnDestroy()
     {
+        // Data first: the bank journal restores the game's sound data, the probe has its own Harmony instance.
+        SoundProbe.Uninstall();
+        BankRepair.Uninstall();
         _harmony?.UnpatchSelf();
         _harmony = null;
     }
@@ -54,10 +65,13 @@ public sealed class Plugin : BaseUnityPlugin
         }
     }
 
+    /// <summary>Whether Debug logging is on. Check it before building an expensive message.</summary>
+    internal static bool DebugEnabled => Settings.DebugLogging != null && Settings.DebugLogging.Value;
+
     // Debug output only, gated on the Debug logging setting. Rate-limit callers that run often; never log per frame.
     internal static void LogDebug(string message)
     {
-        if (Settings.DebugLogging != null && Settings.DebugLogging.Value)
+        if (DebugEnabled)
         {
             Log.LogInfo("[debug] " + message);
         }

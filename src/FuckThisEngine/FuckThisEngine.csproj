@@ -20,6 +20,7 @@
     <Reference Include="Comfort.Unity"><HintPath>$(SptInstallPath)/EscapeFromTarkov_Data/Managed/Comfort.Unity.dll</HintPath></Reference>
     <Reference Include="UnityEngine"><HintPath>$(SptInstallPath)/EscapeFromTarkov_Data/Managed/UnityEngine.dll</HintPath></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(SptInstallPath)/EscapeFromTarkov_Data/Managed/UnityEngine.CoreModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.AudioModule"><HintPath>$(SptInstallPath)/EscapeFromTarkov_Data/Managed/UnityEngine.AudioModule.dll</HintPath></Reference>
     <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(SptInstallPath)/EscapeFromTarkov_Data/Managed/UnityEngine.PhysicsModule.dll</HintPath></Reference>
     <Reference Include="DissonanceVoip"><HintPath>$(SptInstallPath)/EscapeFromTarkov_Data/Managed/DissonanceVoip.dll</HintPath></Reference>
     <Reference Include="spt-common" Condition="Exists('$(SptInstallPath)/BepInEx/plugins/spt/spt-common.dll')"><HintPath>$(SptInstallPath)/BepInEx/plugins/spt/spt-common.dll</HintPath></Reference>

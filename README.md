@@ -1,6 +1,6 @@
 # Fuck This Engine
 
-Fixes engine-side behaviour that EFT ties to your character instead of the camera (SPT 4.1 mod).
+Fixes engine-side behaviour in EFT: things it ties to your character instead of the camera, and defects in the gunshot audio (SPT 4.1 mod).
 
 ## Features
 
@@ -9,9 +9,18 @@ Fixes engine-side behaviour that EFT ties to your character instead of the camer
 
 The camera counts as detached when your character is dead or the camera is more than 1.5 m from its head. This works with any free camera, not only Fika's.
 
+- **Gunshot sound repair** (`3. Gunshots`). EFT's gunshot sound data has gaps: most weapons have no sound for one of their distance bands, so shots are cut short or go silent beyond 100 m (indoors for many weapons), one RPK-16 indoor tail is the wrong clip, and the suppressed AK-74M plays an unsuppressed close tail. These are fixed in memory when the weapon sounds load, and everything is put back exactly when you switch the setting off. Suppressed weapons are left as vanilla unless you also enable "Also repair suppressed far sounds" (vanilla suppressed shots are silent beyond 100 m, which may be intended).
+- **Far single shots keep their tail** (`3. Gunshots`). Single-shot weapons heard from more than about 340 m away had their sound released before it arrived, cutting off its end; it now plays out. Shots of another player's weapon are also no longer lost when the game's spatial audio system is not ready yet.
+- **Gunshots stay muffled behind walls** (`3. Gunshots`). A shot heard through a wall or door was only muffled for its first moments; the long tail then played at whatever muffling it had when that moment ended. The muffling now follows the sound until it has played out. The reverb layer of other characters' shots also ignored walls and stayed at full volume while the direct sound was muffled; it now follows the direct sound (only while the game plays that reverb layer).
+- **Bullet crack on every shot** (`3. Gunshots`). In vanilla only the first round of a held full-auto burst fired by someone else makes the supersonic crack as it passes you; every round now does.
+
+## Gunshot sound probe
+
+`9. Debug` > "Gunshot sound probe" (advanced, off by default) writes rate-limited `[probe]` lines to `BepInEx/LogOutput.log`: how each shot was handled, what ended a held burst (with stack traces of the first hits), the clips the distance bands picked (with the clips' formats and whether they were loaded when first used), how the occlusion release was extended, the bullet cracks, the reverb sources and the mixer values the headset templates write. It also states which of the fixes above are active. The probe is only patched in while the setting is on and costs some performance then; it is capped per raid so it cannot flood the log.
+
 ## Fika
 
-Client-local; works with and without Fika. The free-camera fixes target Fika's free camera and spectator mode but do not depend on Fika. Meaningless on a headless client (no camera or audio listener there).
+Client-local; works with and without Fika. The free-camera fixes target Fika's free camera and spectator mode but do not depend on Fika. The gunshot fixes change the sounds this client plays for every weapon, yours, bots' and other players'. Meaningless on a headless client (no camera or audio listener there).
 
 ## Data locations
 
