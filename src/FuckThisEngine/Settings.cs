@@ -36,7 +36,7 @@ internal static class Settings
         FreecamAudio = config.Bind("Freecam", "AudioFollowsCamera", true,
             Describe(FreecamCategory, "Audio follows the free camera", 100,
                 "While the camera is detached from your character (free camera, spectating after death or extraction), "
-                + "sound occlusion and ambience use the camera's room instead of where your body is, and your helmet or headset no longer muffles it."));
+                + "sound occlusion, the indoor/outdoor mix and ambience use where the camera is instead of where your body is, and your helmet no longer muffles it (a headset keeps working)."));
         FreecamCulling = config.Bind("Freecam", "CullingFollowsCamera", true,
             Describe(FreecamCategory, "Room culling follows the free camera", 90,
                 "While the camera is detached from your character, building interiors, room lights and terrain are shown "

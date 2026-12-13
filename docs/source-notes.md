@@ -13,7 +13,9 @@ Game members this mod reflects on or patches. Verified against EFT 0.16.9.40743 
 | `AudioRoomStorage.FindActualCurrentRoom(ISpatialAudioRoom, Vector3)`, `CheckPositionInsideRoom`, `_outdoorAudioRooms`, `_validSpatialAudioRooms`, `_currentPlayerRoomTypeMask` | room lookup for the listener position, bookkeeping | Public. |
 | `GlobalEventsController.CreateEvent<MyPlayerRoomChangedEvent>().Invoke(...)` | notifies the ambient subsystem | Mirrors `AddListenerCurrentRoom`. |
 | `Player.UpdatePhonesReally()` | skipping prefix for the local player while detached | Keeps the helmet/headset template off the detached camera; `Player.UpdatePhones()` re-applies it on release. |
-| `HeadphonesLocalTemplatesContainer.Default` via `DataProvider.TryGetData`, `BetterAudio.ApplyHeadphonesTemplate` | neutral hearing while detached | Public. |
+| `HeadphonesLocalTemplatesContainer.Default` via `DataProvider.TryGetData`, `BetterAudio.ApplyHeadphonesTemplate`, `Headphones.Template` | detached hearing: worn headset kept, helmet/face-cover deafness dropped | Public. Headset lookup mirrors `UpdatePhonesReally` (earpiece, else headphones inside the headwear). |
+| `EnvironmentManager.SetTriggerForPlayer(IPlayer, IndoorTrigger)` (override) | skipping prefix for the local player while detached (`Freecam/ListenerEnvironment.cs`) | Its local-player branch sets `Environment`, exposure, `InBunker` and `BetterAudio.TransitToEnvironment` (indoor/outdoor mixer snapshot). |
+| `EnvironmentManager.TryFindTriggerByPos(Vector3)`, `UpdateEnvironmentForPlayer(IPlayer)`, `EnvironmentManager.Instance` | camera environment while detached; body environment on release | Public. |
 
 ## Freecam culling (`Freecam/CullingRoomFollower.cs`)
 

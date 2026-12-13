@@ -4,7 +4,7 @@ Fixes engine-side behaviour in EFT: things it ties to your character instead of 
 
 ## Features
 
-- **Audio follows the free camera** (`2. Freecam`). While the camera is detached from your character (Fika free camera, spectating after death or extraction), sound occlusion and indoor/outdoor ambience use the room the camera is in, not the room your body is in, and your helmet or headset no longer muffles what you hear. Back in first person, everything returns to your character.
+- **Audio follows the free camera** (`2. Freecam`). While the camera is detached from your character (Fika free camera, spectating after death or extraction), sound occlusion, the indoor/outdoor mix (for example rain outside while the camera is indoors) and ambience use where the camera is, not where your body is. Helmet and face-cover muffling is dropped; a worn headset keeps working. Back in first person, everything returns to your character.
 - **Room culling follows the free camera** (`2. Freecam`). While the camera is detached, building interiors, room lights and terrain that EFT switches on when you enter a building are switched for the camera's position, so flying into a building no longer shows it empty.
 
 The camera counts as detached when your character is dead or the camera is more than 1.5 m from its head. This works with any free camera, not only Fika's.

@@ -8,6 +8,7 @@ using EFT.ActiveHeadphones;
 using EFT.DataProviding;
 using EFT.GlobalEvents;
 using EFT.GlobalEvents.AudioEvents;
+using EFT.InventoryLogic;
 using HarmonyLib;
 using UnityEngine;
 
@@ -23,7 +24,8 @@ namespace FuckThisEngine.Freecam;
 /// (<see cref="MyPlayerRoomChangedEvent"/>) therefore keep using the body's room while the camera flies elsewhere.
 /// While the camera is detached this component resolves the room from the listener position instead, parks the
 /// player's own trigger updates in shadow lists, and restores them when the camera returns to the player. It
-/// also lifts the player's helmet/headset muffling for the detached camera.
+/// also lifts the player's helmet/headset muffling for the detached camera, and drives the indoor/outdoor
+/// environment through <see cref="ListenerEnvironment"/>.
 /// </remarks>
 internal sealed class ListenerRoomFollower : MonoBehaviour
 {
@@ -52,6 +54,7 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
         harmony.CreateClassProcessor(typeof(AddListenerRoomPatch)).Patch();
         harmony.CreateClassProcessor(typeof(RemoveListenerRoomPatch)).Patch();
         harmony.CreateClassProcessor(typeof(UpdatePhonesPatch)).Patch();
+        ListenerEnvironment.Install(harmony);
         host.AddComponent<ListenerRoomFollower>();
     }
 
@@ -90,7 +93,7 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
 
         if (_ownedStorage == null)
         {
-            Take(storage);
+            Take(storage, player);
         }
         else if ((listenerPosition - _lastResolvedPosition).sqrMagnitude < ResolveMoveSqr)
         {
@@ -99,6 +102,7 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
 
         _lastResolvedPosition = listenerPosition;
         Resolve(storage, listenerPosition);
+        ListenerEnvironment.Follow(player, listenerPosition);
     }
 
     private void OnDestroy()
@@ -111,21 +115,45 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
     #region Ownership
 
     /// <summary>Starts owning the listener room: parks the player's trigger-driven rooms and lifts muffling.</summary>
-    private static void Take(AudioRoomStorage storage)
+    private static void Take(AudioRoomStorage storage, Player player)
     {
         ShadowIndoor.Clear();
         ShadowIndoor.AddRange(storage.list_3);
         ShadowOutdoor.Clear();
         ShadowOutdoor.AddRange(storage.list_4);
         _ownedStorage = storage;
+        ListenerEnvironment.Take();
+        ApplyDetachedHearing(player);
+        Plugin.LogDebug("Listener room follows the detached camera.");
+    }
 
-        if (DataProvider.TryGetData<HeadphonesLocalTemplatesContainer>(out var templates)
-            && MonoBehaviourSingleton<BetterAudio>.Instantiated)
+    /// <summary>
+    /// Applies the hearing template for a detached camera: a worn headset keeps working (its compressor is what makes
+    /// quiet footsteps audible), helmet and face-cover muffling is dropped.
+    /// </summary>
+    /// <remarks>Mirrors the headset lookup of <see cref="Player.UpdatePhonesReally"/> without its deafness branches.</remarks>
+    private static void ApplyDetachedHearing(Player player)
+    {
+        if (!DataProvider.TryGetData<HeadphonesLocalTemplatesContainer>(out var templates)
+            || !MonoBehaviourSingleton<BetterAudio>.Instantiated)
         {
-            MonoBehaviourSingleton<BetterAudio>.Instance.ApplyHeadphonesTemplate(templates.Default);
+            return;
         }
 
-        Plugin.LogDebug("Listener room follows the detached camera.");
+        var headphones = player.Equipment.GetSlot(EquipmentSlot.Earpiece).ContainedItem as Headphones;
+        if (headphones == null && player.Equipment.GetSlot(EquipmentSlot.Headwear).ContainedItem is CompoundItem headwear)
+        {
+            foreach (var item in headwear.GetAllItemsFromCollection())
+            {
+                if (item is Headphones integrated)
+                {
+                    headphones = integrated;
+                    break;
+                }
+            }
+        }
+
+        MonoBehaviourSingleton<BetterAudio>.Instance.ApplyHeadphonesTemplate(headphones != null ? headphones.Template : templates.Default);
     }
 
     /// <summary>Gives the listener room back to the player's triggers and restores the player's hearing gear.</summary>
@@ -143,6 +171,7 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
         storage.list_4.Clear();
         storage.list_4.AddRange(ShadowOutdoor);
         RaiseRoomChanged(storage);
+        ListenerEnvironment.Release(player);
 
         if (player != null && player.HealthController.IsAlive)
         {
@@ -156,6 +185,7 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
     private static void Forget()
     {
         _ownedStorage = null;
+        ListenerEnvironment.Forget();
         ShadowIndoor.Clear();
         ShadowOutdoor.Clear();
     }
@@ -283,15 +313,21 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
     }
 
     /// <summary>
-    /// Skipping prefix: keeps the player's helmet/headset template off the detached camera when equipment changes
-    /// (for example a looted corpse). Release re-applies it.
+    /// Skipping prefix: while detached, equipment changes (for example a looted corpse) re-apply the detached hearing
+    /// template instead of the helmet/face-cover muffling. Release re-applies the player's own template.
     /// </summary>
     [HarmonyPatch(typeof(Player), nameof(Player.UpdatePhonesReally))]
     private static class UpdatePhonesPatch
     {
         private static bool Prefix(Player __instance, bool __runOriginal)
         {
-            return __runOriginal && !(_ownedStorage != null && __instance.IsYourPlayer);
+            if (!__runOriginal || _ownedStorage == null || !__instance.IsYourPlayer)
+            {
+                return __runOriginal;
+            }
+
+            ApplyDetachedHearing(__instance);
+            return false;
         }
     }
 
