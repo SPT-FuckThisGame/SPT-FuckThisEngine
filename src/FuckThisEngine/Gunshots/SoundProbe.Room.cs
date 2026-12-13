@@ -428,6 +428,7 @@ internal static partial class SoundProbe
         builder.Append(" occ=").Append(Format(mark.Occlusion, "0.000")).Append('/')
             .Append(Format(context.Second != null ? context.Second.OcclusionVolumeFactor : float.NaN, "0.000"));
         AppendFilters(builder, source, mark);
+        AppendClamp(builder, source);
 
         var group = _mixerGroupRef(player);
         mark.Group = group != null ? group.name : "null";
@@ -511,6 +512,41 @@ internal static partial class SoundProbe
             .Append(" hpf=").Append(Format(_currentHpfRef(filter), "0")).Append('/').Append(Format(_targetHpfRef(filter), "0"))
             .Append('/').Append(highPass != null ? Format(highPass.cutoffFrequency, "0") : "n/a")
             .Append(" hpfOn=").Append(_highPassEnabledRef(filter)).Append('/').Append(highPass != null ? highPass.enabled.ToString() : "n/a");
+    }
+
+    /// <summary>
+    /// Appends what the cross-environment muffle did to the source at its last occlusion update: <c>on</c> when the
+    /// clamp was applied, <c>off</c> when the feature is switched off, <c>n/a</c> when it does not apply to the shot
+    /// (same environment, nearer than the start distance) or no update has been recorded yet. The ceilings and the
+    /// vanilla cutoff and volume factor are the values the clamp saw; <c>clampDist</c> is the listener to source
+    /// distance (n/a for the same environment) and <c>clampAge</c> the frames since the record was written.
+    /// </summary>
+    private static void AppendClamp(StringBuilder builder, BetterSource source)
+    {
+        if (!MuffleCrossEnvironment.Active)
+        {
+            builder.Append(" crossEnvClamp=off ceilingLpf=n/a ceilingVol=n/a vanillaLpf=n/a vanillaVol=n/a");
+            return;
+        }
+
+        if (!MuffleCrossEnvironment.TryGetRecord(source, out var record))
+        {
+            builder.Append(" crossEnvClamp=n/a ceilingLpf=n/a ceilingVol=n/a vanillaLpf=n/a vanillaVol=n/a");
+            return;
+        }
+
+        builder.Append(" crossEnvClamp=").Append(record.Applied ? "on" : "n/a")
+            .Append(" ceilingLpf=").Append(FormatOrNa(record.CeilingLowPass, "0"))
+            .Append(" ceilingVol=").Append(FormatOrNa(record.CeilingVolume, "0.000"))
+            .Append(" vanillaLpf=").Append(FormatOrNa(record.VanillaLowPass, "0"))
+            .Append(" vanillaVol=").Append(FormatOrNa(record.VanillaVolume, "0.000"))
+            .Append(" clampDist=").Append(FormatOrNa(record.Distance, "0"))
+            .Append(" clampAge=").Append(Time.frameCount - record.Frame).Append('f');
+    }
+
+    private static string FormatOrNa(float value, string format)
+    {
+        return float.IsNaN(value) ? "n/a" : Format(value, format);
     }
 
     #endregion

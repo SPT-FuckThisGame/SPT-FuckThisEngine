@@ -21,6 +21,12 @@ internal static class Settings
     internal static ConfigEntry<bool> GunshotsOcclusionThroughTail;
     internal static ConfigEntry<bool> GunshotsOccludeReverb;
     internal static ConfigEntry<bool> GunshotsCrackEveryShot;
+    internal static ConfigEntry<bool> GunshotsMuffleCrossEnvironment;
+    internal static ConfigEntry<float> GunshotsCrossEnvMinDistance;
+    internal static ConfigEntry<float> GunshotsCrossEnvFarDistance;
+    internal static ConfigEntry<float> GunshotsCrossEnvLowpassNear;
+    internal static ConfigEntry<float> GunshotsCrossEnvLowpassFar;
+    internal static ConfigEntry<float> GunshotsCrossEnvMaxVolume;
     internal static ConfigEntry<bool> DebugLogging;
     internal static ConfigEntry<bool> DebugSoundProbe;
     // Hotkeys are unbound by default and may only toggle a setting or trigger an action that also exists
@@ -68,6 +74,34 @@ internal static class Settings
             Describe(GunshotsCategory, "Bullet crack on every shot of a burst", 50,
                 "In vanilla only the first round of a held full-auto burst fired by someone else makes the supersonic crack as it passes you; "
                 + "the other rounds are silent. This gives every round its crack. Takes effect on the next shot."));
+        GunshotsMuffleCrossEnvironment = config.Bind("Gunshots", "MuffleCrossEnvironment", true,
+            Describe(GunshotsCategory, "Muffle far gunshots between indoors and outdoors", 40,
+                "A shot fired inside a building and heard from outside (or the other way round) from far away was barely muffled, because the game's room data puts every room of a big building "
+                + "only a door or two from the outdoors and so counts the shot as almost unobstructed. For such shots this caps the volume and the low-pass cutoff on top of the game's own muffling, "
+                + "closing the cutoff further the farther the shooter is; it never makes a shot louder or brighter. Only gunshots are affected, only when the shooter is at least the start distance away. "
+                + "The settings below tune it. Takes effect at the next occlusion update of each shot; switching it off returns shots to the game's own values at that update."));
+        GunshotsCrossEnvMinDistance = config.Bind("Gunshots", "CrossEnvMinDistance", 100f,
+            Describe(GunshotsCategory, "Cross-environment muffling starts at (m)", 39,
+                "Distance in metres between you and the shooter below which cross-environment shots are left as the game plays them. "
+                + "Applies on the next occlusion update.", new AcceptableValueRange<float>(0f, 300f)));
+        GunshotsCrossEnvFarDistance = config.Bind("Gunshots", "CrossEnvFarDistance", 400f,
+            Describe(GunshotsCategory, "Cross-environment muffling is full at (m)", 38,
+                "Distance in metres from which the far low-pass cutoff applies. Between the start distance and this one the cutoff glides from the near to the far value "
+                + "(log-frequency interpolation: the cutoff changes by the same ratio per metre). Should be larger than the start distance, otherwise the far cutoff applies from the start distance on. "
+                + "Applies on the next occlusion update.", new AcceptableValueRange<float>(100f, 1200f)));
+        GunshotsCrossEnvLowpassNear = config.Bind("Gunshots", "CrossEnvLowpassNear", 6000f,
+            Describe(GunshotsCategory, "Cross-environment low-pass at the start distance (Hz)", 37,
+                "Highest frequency in Hz a cross-environment shot keeps at the start distance; higher frequencies are cut. The game's own cutoff is used when it is lower. "
+                + "Applies on the next occlusion update.", new AcceptableValueRange<float>(500f, 22000f)));
+        GunshotsCrossEnvLowpassFar = config.Bind("Gunshots", "CrossEnvLowpassFar", 2500f,
+            Describe(GunshotsCategory, "Cross-environment low-pass at the far distance (Hz)", 36,
+                "Highest frequency in Hz a cross-environment shot keeps at and beyond the full-muffling distance. The game's own cutoff is used when it is lower. "
+                + "Applies on the next occlusion update.", new AcceptableValueRange<float>(500f, 22000f)));
+        GunshotsCrossEnvMaxVolume = config.Bind("Gunshots", "CrossEnvMaxVolume", 0.6f,
+            Describe(GunshotsCategory, "Cross-environment volume ceiling (factor)", 35,
+                "Highest occlusion volume factor a cross-environment shot can have: 1 leaves the volume as the game computes it, 0.6 caps it at 60 % of the shot's normal volume, "
+                + "and the game's own muffling can only lower it further. Applies on the next occlusion update.",
+                new AcceptableValueRange<float>(0.05f, 1f)));
 
         DebugLogging = config.Bind("Debug", "Logging", false,
             Describe(DebugCategory, "Debug logging", 100, "Write extra diagnostics to BepInEx/LogOutput.log.", advanced: true));

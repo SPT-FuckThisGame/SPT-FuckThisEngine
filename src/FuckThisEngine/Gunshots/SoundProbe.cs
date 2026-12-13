@@ -188,6 +188,7 @@ internal static partial class SoundProbe
         _raid = null;
         _breakNoops = 0;
         ResetBudget();
+        MuffleCrossEnvironment.Recording = true;
     }
 
     private static void Disable()
@@ -203,6 +204,8 @@ internal static partial class SoundProbe
         _capture = Capture.None;
         SeenBanks.Clear();
         RoomShots.Clear();
+        MuffleCrossEnvironment.Recording = false;
+        MuffleCrossEnvironment.ClearRecords();
     }
 
     #endregion
@@ -306,6 +309,7 @@ internal static partial class SoundProbe
         Array.Clear(PickBandAnnounced, 0, PickBandAnnounced.Length);
         SeenBanks.Clear();
         ResetRoomBudget();
+        MuffleCrossEnvironment.ClearRecords();
         _total = 0;
         _continueLogged = 0;
         _stopTraces = 0;
@@ -324,6 +328,7 @@ internal static partial class SoundProbe
             + ", occlusion through tail " + OnOff(OcclusionThroughTail.Active)
             + ", reverb occlusion " + OnOff(ReverbOcclusion.Active)
             + ", crack every shot " + OnOff(CrackEveryShot.Active)
+            + ", cross-environment muffle " + OnOff(MuffleCrossEnvironment.Active)
             + ". Lines per raid: " + GlobalCap + " (fire " + CategoryCaps[(int)Category.Fire] + ", stop " + CategoryCaps[(int)Category.Stop]
             + ", pick " + CategoryCaps[(int)Category.Pick] + " of " + PickBandCap + " per distance band, bank " + CategoryCaps[(int)Category.Bank]
             + ", mixer " + CategoryCaps[(int)Category.Mixer] + ", release " + CategoryCaps[(int)Category.Release]

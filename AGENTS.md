@@ -9,6 +9,7 @@ Read `skill://tarkov-modding` before any work in this repo. It holds the shared 
 - Every gunshot fix in `src/FuckThisEngine/Gunshots/` is its own feature: its own `Plugin.TryStart`, its own `Gunshots` key (`SpatialAudioGuard` follows `General` / `Enabled` only), so one failing patch or one setting never takes the others down. Per shot they allocate nothing and read the private `WeaponSoundPlayer` fields through the cached refs in `WeaponSoundMembers`.
 - Bank repair (`BankRepair`, `BankRecord`) changes the game's `SoundBank` data only at `WeaponSoundPlayer.Init` and on settings changes, never per shot. Every swapped `DistanceVarity` reference goes through the `BankRecord` journal, so switching `RepairBanks` off (or unloading the plugin) puts the game's original data back exactly. Rules depend on the slot a bank is found in (`Body`/`Tail`/`Doublet` vs the `*Silenced` slots), never on the bank's name.
 - Per-frame gunshot work must not sit in a base method that runs for every audio source (`BetterSource.UpdateSourceVolume`). `ReverbOcclusion` hooks `ReverbSuperSource.PlayScheduled`, which only gunshot queues use, and its `ReverbDonorPump` stays disabled while no gunshot reverb source is registered.
+- `MuffleCrossEnvironment` is a postfix on `CombinedSpatialAudioOccluder.ApplyOcclusionToSource` only (player containers use the Combined occluder; both the recompute and the cached update path reach it). The player container is shared by voices, gear, steps and gunshots, so it decides per source (`source is ReverbSuperSource`, which only the Gunshots group uses) and never per container. It only lowers the low-pass target (through `AudioEQFilterBase.SetTargetLowPassSettings`) and `OcclusionVolumeFactor` after vanilla wrote them; it never touches `OcclusionEffect`, the mixer group choice, the high-pass or the cached parameters, so switching it off needs no restore step: the next vanilla update rewrites the targets.
 - The gunshot sound probe owns the Harmony id `PluginInfo.Guid + ".probe"`. It is patched only while `Debug` / `SoundProbe` is on and unpatched when it goes off; keep every probe patch under that id so it costs nothing when off.
 - Reflected members and patch targets with their EFT build: `docs/source-notes.md`. Game facts: `$TARKOV_KB` notes on the spatial-audio listener room, trigger room culling and `audio/weapon-gunshot-distance-bands.md`.
 
@@ -25,4 +26,8 @@ BepInEx config (`Settings.cs`), section / key:
 - `Gunshots` / `OcclusionThroughTail`
 - `Gunshots` / `OccludeReverb`
 - `Gunshots` / `CrackEveryShot`
+- `Gunshots` / `MuffleCrossEnvironment`
+- `Gunshots` / `CrossEnvMinDistance`, `Gunshots` / `CrossEnvFarDistance`
+- `Gunshots` / `CrossEnvLowpassNear`, `Gunshots` / `CrossEnvLowpassFar`
+- `Gunshots` / `CrossEnvMaxVolume`
 - `Debug` / `Logging`, `Debug` / `LoggingHotkey`, `Debug` / `SoundProbe`

@@ -27,6 +27,7 @@ public sealed class Plugin : BaseUnityPlugin
         TryStart("Gunshot occlusion through tail", () => OcclusionThroughTail.Install(_harmony));
         TryStart("Gunshot reverb occlusion", () => ReverbOcclusion.Install(_harmony, gameObject));
         TryStart("Gunshot crack on every shot", () => CrackEveryShot.Install(_harmony));
+        TryStart("Gunshot cross-environment muffling", () => MuffleCrossEnvironment.Install(_harmony));
         TryStart("Sound probe", SoundProbe.Install);
         Log.LogInfo(PluginInfo.Name + " " + PluginInfo.Version + " loaded.");
     }
