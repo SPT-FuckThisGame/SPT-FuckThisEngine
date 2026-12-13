@@ -28,6 +28,14 @@ internal static class CameraDetachment
             return true;
         }
 
+        // A living player in first person is never detached. Free cameras (Fika sets ThirdPerson for its free
+        // camera and spectating) switch the point of view; the distance alone flapped for single frames in first
+        // person (observed on Interchange, EFT 0.16.9.40743), which re-applied hearing and environment each time.
+        if (player.PointOfView == EPointOfView.FirstPerson)
+        {
+            return false;
+        }
+
         var limit = wasDetached ? AttachDistance : DetachDistance;
         return (cameraPosition - player.PlayerBones.Head.Original.position).sqrMagnitude > limit * limit;
     }

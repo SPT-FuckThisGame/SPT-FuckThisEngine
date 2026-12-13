@@ -90,6 +90,7 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
         var listenerPosition = listener.position;
         var wanted = Settings.Enabled.Value && Settings.FreecamAudio.Value
             && CameraDetachment.IsDetached(player, listenerPosition, _ownedStorage != null);
+        AudioDiagnostics.Tick(MonoBehaviourSingleton<SpatialAudioSystem>.Instance, player, listenerPosition, _ownedStorage != null);
         if (!wanted)
         {
             Release(player);
@@ -203,7 +204,10 @@ internal sealed class ListenerRoomFollower : MonoBehaviour
     /// <summary>Sets the listener rooms to the rooms at <paramref name="position"/>, the way the triggers would.</summary>
     private static void Resolve(AudioRoomStorage storage, Vector3 position)
     {
-        var room = storage.FindActualCurrentRoom(storage.ListenerCurrentRoom, position);
+        // No previous-room hint: FindActualCurrentRoom checks the hint's ordered connections first, and that list
+        // starts with the hint itself. The map-wide outdoor room contains every position, so a hint of "outdoor"
+        // always returned outdoor even inside a building (Interchange: camera in room 161 resolved to 206).
+        var room = storage.FindActualCurrentRoom(storage._emptyRoom, position);
         ISpatialAudioRoom indoor = null;
         ISpatialAudioRoom outdoor = null;
         if (room.IsValid)
