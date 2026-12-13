@@ -16,7 +16,7 @@ The camera counts as detached when your character is dead or the camera is more 
 
 ## Gunshot sound probe
 
-`9. Debug` > "Gunshot sound probe" (advanced, off by default) writes rate-limited `[probe]` lines to `BepInEx/LogOutput.log`: how each shot was handled, what ended a held burst (with stack traces of the first hits), the clips the distance bands picked (with the clips' formats and whether they were loaded when first used), how the occlusion release was extended, the bullet cracks, the reverb sources and the mixer values the headset templates write. It also states which of the fixes above are active. The probe is only patched in while the setting is on and costs some performance then; it is capped per raid so it cannot flood the log.
+`9. Debug` > "Gunshot sound probe" (advanced, off by default) writes rate-limited `[probe]` lines to `BepInEx/LogOutput.log`: how each shot was handled, what ended a held burst (with stack traces of the first hits), the clips the distance bands picked (with the clips' formats and whether they were loaded when first used), how the occlusion release was extended, the bullet cracks, the reverb sources and the mixer values the headset templates write. For shots of other players that are far away or come from the other indoor/outdoor environment (plus a few near ones) it also writes `room` lines: the shooter's and your audio room, the occlusion and isolation values, the filter cutoffs on the source and the mixer group, read when the shot starts and again when it ends. It also states which of the fixes above are active. The probe is only patched in while the setting is on and costs some performance then; it is capped per raid so it cannot flood the log.
 
 ## Fika
 

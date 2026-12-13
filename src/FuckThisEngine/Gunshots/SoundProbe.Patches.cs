@@ -380,38 +380,37 @@ internal static partial class SoundProbe
             _continueLogged = 0;
         }
 
-        if (!Allow(Category.Fire))
+        if (Allow(Category.Fire))
         {
-            return;
+            var builder = new StringBuilder(320);
+            builder.Append("[probe] fire ").Append(path)
+                .Append(" w=").Append(player.name)
+                .Append(" bank=").Append(bank != null ? bank.name : "null")
+                .Append(" auto=").Append(player.IsAutoWeapon)
+                .Append(" silenced=").Append(player.IsSilenced)
+                .Append(" multi=").Append(multiShot)
+                .Append(" burstOf2=").Append(burstOf2Start)
+                .Append(" malf=").Append(malfunctioned)
+                .Append(" pitchMult=").Append(Format(pitchMult, "0.000"))
+                .Append(" pov=").Append(PointOfView(player))
+                .Append(" env=").Append(EnvironmentOf(player))
+                .Append(" trigger=").Append(TriggerOf(player))
+                .Append(" dist=").Append(Format(DistanceOf(player), "0.0"))
+                .Append(" isFiring=").Append(before.IsFiring).Append("->").Append(WeaponSoundMembers.IsFiring(player))
+                .Append(" occ=").Append(Format(occlusion, "0.000"))
+                .Append(" incl=").Append(included)
+                .Append(" dsp=").Append(Format(AudioSettings.dspTime, "0.000"))
+                .Append(" startFire=").Append(Format(WeaponSoundMembers.StartFire(player), "0.000"))
+                .Append(" delay=").Append(Format(WeaponSoundMembers.Delay(player), "0.000"))
+                .Append(" beatLn=").Append(Format(player.BeatLn, "0.0000"))
+                .Append(" release=").Append(Format(WeaponSoundMembers.ReleaseTime(player), "0.000"));
+            Plugin.Log.LogInfo(builder.ToString());
         }
-
-        var builder = new StringBuilder(320);
-        builder.Append("[probe] fire ").Append(path)
-            .Append(" w=").Append(player.name)
-            .Append(" bank=").Append(bank != null ? bank.name : "null")
-            .Append(" auto=").Append(player.IsAutoWeapon)
-            .Append(" silenced=").Append(player.IsSilenced)
-            .Append(" multi=").Append(multiShot)
-            .Append(" burstOf2=").Append(burstOf2Start)
-            .Append(" malf=").Append(malfunctioned)
-            .Append(" pitchMult=").Append(Format(pitchMult, "0.000"))
-            .Append(" pov=").Append(PointOfView(player))
-            .Append(" env=").Append(EnvironmentOf(player))
-            .Append(" trigger=").Append(TriggerOf(player))
-            .Append(" dist=").Append(Format(DistanceOf(player), "0.0"))
-            .Append(" isFiring=").Append(before.IsFiring).Append("->").Append(WeaponSoundMembers.IsFiring(player))
-            .Append(" occ=").Append(Format(occlusion, "0.000"))
-            .Append(" incl=").Append(included)
-            .Append(" dsp=").Append(Format(AudioSettings.dspTime, "0.000"))
-            .Append(" startFire=").Append(Format(WeaponSoundMembers.StartFire(player), "0.000"))
-            .Append(" delay=").Append(Format(WeaponSoundMembers.Delay(player), "0.000"))
-            .Append(" beatLn=").Append(Format(player.BeatLn, "0.0000"))
-            .Append(" release=").Append(Format(WeaponSoundMembers.ReleaseTime(player), "0.000"));
-        Plugin.Log.LogInfo(builder.ToString());
 
         if (played)
         {
             LogPickedBanks("fire");
+            LogRoomShot(player, bank);
         }
     }
 

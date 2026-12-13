@@ -20,7 +20,8 @@ namespace FuckThisEngine.Gunshots;
 /// <see cref="GameWorld"/> instance changed resets the caps and writes the header line.
 /// </para>
 /// <para>
-/// Patches and log formatting are in <c>SoundProbe.Patches.cs</c>.
+/// Patches and log formatting are in <c>SoundProbe.Patches.cs</c>; the room and occlusion state lines are in
+/// <c>SoundProbe.Room.cs</c>.
 /// </para>
 /// </remarks>
 internal static partial class SoundProbe
@@ -34,7 +35,8 @@ internal static partial class SoundProbe
         Mixer,
         Release,
         Crack,
-        Reverb
+        Reverb,
+        Room
     }
 
     /// <summary>Which hook is collecting the clips <c>PickClipsByDistance</c> returns.</summary>
@@ -55,16 +57,16 @@ internal static partial class SoundProbe
     private const int ContinueLinesPerPlayedShot = 3;
 
     /// <summary>Pick lines per raid for each distance band.</summary>
-    private const int PickBandCap = 20;
+    private const int PickBandCap = 15;
 
     /// <summary>Picks a shot or a loop stop makes: the body (or doublet) bank and, for the inline tail, the tail bank.</summary>
     private const int PickSlots = 2;
 
     /// <summary>
-    /// Per-category line caps per raid, in <see cref="Category"/> order. They sum to 370, leaving room under
+    /// Per-category line caps per raid, in <see cref="Category"/> order. They sum to 377, leaving room under
     /// <see cref="GlobalCap"/> for the header, the cap notices and the no-op summaries.
     /// </summary>
-    private static readonly int[] CategoryCaps = { 100, 50, 80, 40, 30, 40, 20, 10 };
+    private static readonly int[] CategoryCaps = { 80, 40, 60, 35, 25, 35, 20, 10, RoomLineCap };
 
     private static readonly int[] CategoryUsed = new int[CategoryCaps.Length];
     private static readonly bool[] CategoryCapAnnounced = new bool[CategoryCaps.Length];
@@ -103,7 +105,8 @@ internal static partial class SoundProbe
         typeof(FireSonicSoundPatch),
         typeof(ReverbPlayScheduledPatch),
         typeof(TransitToEnvironmentPatch),
-        typeof(ApplyHeadphonesTemplatePatch)
+        typeof(ApplyHeadphonesTemplatePatch),
+        typeof(ReleaseQueuePatch)
     };
 
     private static AccessTools.FieldRef<BaseSoundPlayer, BaseSoundPlayer.IObserverToPlayerBridge> _bridgeRef;
@@ -131,6 +134,7 @@ internal static partial class SoundProbe
         RuntimeHelpers.RunClassConstructor(typeof(WeaponSoundMembers).TypeHandle);
         _bridgeRef = WeaponSoundMembers.Resolve<BaseSoundPlayer, BaseSoundPlayer.IObserverToPlayerBridge>("playersBridge");
         _includedRef = WeaponSoundMembers.Resolve<BetterSource, bool>("IncludedInOcclusionProcess");
+        ResolveRoomMembers();
 
         Settings.DebugSoundProbe.SettingChanged += OnSettingChanged;
         if (Settings.DebugSoundProbe.Value)
@@ -198,6 +202,7 @@ internal static partial class SoundProbe
         FlushNoops("until the probe was switched off");
         _capture = Capture.None;
         SeenBanks.Clear();
+        RoomShots.Clear();
     }
 
     #endregion
@@ -300,6 +305,7 @@ internal static partial class SoundProbe
         Array.Clear(PickBandUsed, 0, PickBandUsed.Length);
         Array.Clear(PickBandAnnounced, 0, PickBandAnnounced.Length);
         SeenBanks.Clear();
+        ResetRoomBudget();
         _total = 0;
         _continueLogged = 0;
         _stopTraces = 0;
@@ -321,7 +327,8 @@ internal static partial class SoundProbe
             + ". Lines per raid: " + GlobalCap + " (fire " + CategoryCaps[(int)Category.Fire] + ", stop " + CategoryCaps[(int)Category.Stop]
             + ", pick " + CategoryCaps[(int)Category.Pick] + " of " + PickBandCap + " per distance band, bank " + CategoryCaps[(int)Category.Bank]
             + ", mixer " + CategoryCaps[(int)Category.Mixer] + ", release " + CategoryCaps[(int)Category.Release]
-            + ", crack " + CategoryCaps[(int)Category.Crack] + ", reverb " + CategoryCaps[(int)Category.Reverb] + ").";
+            + ", crack " + CategoryCaps[(int)Category.Crack] + ", reverb " + CategoryCaps[(int)Category.Reverb]
+            + ", room " + CategoryCaps[(int)Category.Room] + ").";
     }
 
     private static string OnOff(bool value)

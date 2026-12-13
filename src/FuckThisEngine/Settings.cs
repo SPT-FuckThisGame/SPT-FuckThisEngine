@@ -76,7 +76,8 @@ internal static class Settings
         DebugSoundProbe = config.Bind("Debug", "SoundProbe", false,
             Describe(DebugCategory, "Gunshot sound probe", 80,
                 "Writes rate-limited gunshot audio diagnostics ([probe] lines) to BepInEx/LogOutput.log: shot timing, burst end, distance-band clip choice, "
-                + "clip formats and load state, occlusion release, bullet cracks, reverb sources and mixer values. Costs some performance while on. Takes effect immediately.", advanced: true));
+                + "clip formats and load state, occlusion release, bullet cracks, reverb sources, mixer values, and the audio rooms, occlusion state and filter cutoffs of far or cross-environment shots. "
+                + "Costs some performance while on. Takes effect immediately.", advanced: true));
     }
 
     private static ConfigDescription Describe(string category, string displayName, int order, string description,
