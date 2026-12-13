@@ -108,10 +108,11 @@ internal static class Settings
         DebugLoggingHotkey = config.Bind("Debug", "LoggingHotkey", KeyboardShortcut.Empty,
             Describe(DebugCategory, "Toggle debug logging hotkey", 90, "Toggles Debug logging on and off. Unbound by default.", advanced: true));
         DebugSoundProbe = config.Bind("Debug", "SoundProbe", false,
-            Describe(DebugCategory, "Gunshot sound probe", 80,
-                "Writes rate-limited gunshot audio diagnostics ([probe] lines) to BepInEx/LogOutput.log: shot timing, burst end, distance-band clip choice, "
-                + "clip formats and load state, occlusion release, bullet cracks, reverb sources, mixer values, and the audio rooms, occlusion state and filter cutoffs of far or cross-environment shots. "
-                + "Costs some performance while on. Takes effect immediately.", advanced: true));
+            Describe(DebugCategory, "Sound probe", 80,
+                "Writes rate-limited audio diagnostics ([probe] lines) to BepInEx/LogOutput.log: gunshot timing, burst end, distance-band clip choice, "
+                + "clip formats and load state, occlusion release, bullet cracks, reverb sources, mixer values, the audio rooms, occlusion state and filter cutoffs of far or cross-environment shots, "
+                + "and whether other players' stereo gear sounds and mono footsteps are placed in 3D by the spatializer (level and correlation of the source's left and right output). "
+                + "Adds a short-lived script filter to a few sampled audio sources while on. Costs some performance while on. Takes effect immediately.", advanced: true));
     }
 
     private static ConfigDescription Describe(string category, string displayName, int order, string description,
