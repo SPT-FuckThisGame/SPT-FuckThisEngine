@@ -309,7 +309,7 @@ internal static partial class SoundProbe
     {
         try
         {
-            return _bridgeRef(player).Environment;
+            return WeaponSoundMembers.Bridge(player).Environment;
         }
         catch (NullReferenceException)
         {
@@ -341,7 +341,7 @@ internal static partial class SoundProbe
         context.System = MonoBehaviourSingleton<SpatialAudioSystem>.Instance;
         try
         {
-            context.PlayerId = _bridgeRef(player).iPlayer.Id;
+            context.PlayerId = WeaponSoundMembers.Bridge(player).iPlayer.Id;
             context.System.TryGetPlayerAudioContainer(context.PlayerId, out context.Container);
             _processorsRef(context.System).TryGetValue(context.PlayerId, out context.Processor);
         }
@@ -517,9 +517,11 @@ internal static partial class SoundProbe
     /// <summary>
     /// Appends what the cross-environment muffle did to the source at its last occlusion update: <c>on</c> when the
     /// clamp was applied, <c>off</c> when the feature is switched off, <c>n/a</c> when it does not apply to the shot
-    /// (same environment, nearer than the start distance) or no update has been recorded yet. The ceilings and the
-    /// vanilla cutoff and volume factor are the values the clamp saw; <c>clampDist</c> is the listener to source
-    /// distance (n/a for the same environment) and <c>clampAge</c> the frames since the record was written.
+    /// (same environment, nearer than the start distance) or no update has been recorded yet. The ceilings are the
+    /// values the clamp computed for the listener to source distance of that update (the cutoff and the volume
+    /// ceiling both vary with it); the vanilla cutoff and volume factor are what it saw; <c>clampDist</c> is the
+    /// listener to source distance (n/a for the same environment) and <c>clampAge</c> the frames since the record
+    /// was written.
     /// </summary>
     private static void AppendClamp(StringBuilder builder, BetterSource source)
     {

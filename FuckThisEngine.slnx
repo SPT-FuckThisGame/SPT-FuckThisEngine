@@ -3,6 +3,10 @@
   <Folder Name="/scripts/">
     <File Path="scripts/Build.ps1" />
     <File Path="scripts/Invoke-Bridge.ps1" />
+    <File Path="scripts/Run-Fixtures.ps1" />
+  </Folder>
+  <Folder Name="/tests/fixtures/">
+    <File Path="tests/fixtures/GunshotBankRepairFixture.cs" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path="README.md" />

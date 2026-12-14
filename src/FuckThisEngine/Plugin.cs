@@ -22,6 +22,7 @@ public sealed class Plugin : BaseUnityPlugin
         TryStart("Freecam audio", () => ListenerRoomFollower.Install(_harmony, gameObject));
         TryStart("Freecam culling", () => CullingRoomFollower.Install(gameObject));
         TryStart("Gunshot bank repair", () => BankRepair.Install(_harmony));
+        TryStart("Gunshot burst tail alignment", () => BurstTailAlignment.Install(_harmony));
         TryStart("Gunshot long-range release", () => LongRangeRelease.Install(_harmony));
         TryStart("Gunshot spatial audio guard", () => SpatialAudioGuard.Install(_harmony));
         TryStart("Gunshot occlusion through tail", () => OcclusionThroughTail.Install(_harmony));

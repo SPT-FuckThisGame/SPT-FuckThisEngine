@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using EFT;
 using HarmonyLib;
 
@@ -14,7 +13,8 @@ namespace FuckThisEngine.Gunshots;
 /// Data only, at <c>WeaponSoundPlayer.Init</c> and on settings changes: no code runs per shot. Banks are shared
 /// ScriptableObject assets, so a bank is processed once per instance (a reloaded asset is a new instance and is
 /// processed again) and every change goes through the <see cref="BankRecord"/> journal, which turns the repair off
-/// again exactly.
+/// again exactly. The registry and the rules live in <see cref="BankRegistry"/> and <see cref="BankRecord"/>; this
+/// class ties them to the settings and to <c>Init</c>.
 /// </para>
 /// <para>
 /// <c>WeaponSoundPlayer.IsSilenced</c>'s setter only copies <c>Body</c> and <c>Tail</c> into empty silenced slots,
@@ -24,16 +24,22 @@ namespace FuckThisEngine.Gunshots;
 /// </remarks>
 internal static class BankRepair
 {
-    private static readonly Dictionary<int, BankRecord> Records = new();
+    private static readonly BankRegistry Registry = new();
     private static bool _faulted;
 
     /// <summary>Whether the repair is currently applied to banks.</summary>
     internal static bool Active => Settings.Enabled.Value && Settings.GunshotsRepairBanks.Value;
 
+    /// <summary>The optional rules as currently set.</summary>
+    internal static BankRepairOptions Options => new(
+        Settings.GunshotsRepairSilencedFarBands.Value,
+        Settings.GunshotsRepairSilencedRolloff.Value,
+        Settings.GunshotsRepairSlotMixups.Value);
+
     /// <summary>Whether <paramref name="bank"/> was found on a weapon sound player since the plugin started.</summary>
     internal static bool IsWeaponBank(SoundBank bank)
     {
-        return bank != null && Records.ContainsKey(bank.GetInstanceID());
+        return Registry.Contains(bank);
     }
 
     /// <summary>Applies the patch and starts following the settings.</summary>
@@ -43,6 +49,8 @@ internal static class BankRepair
         Settings.Enabled.SettingChanged += OnSettingChanged;
         Settings.GunshotsRepairBanks.SettingChanged += OnSettingChanged;
         Settings.GunshotsRepairSilencedFarBands.SettingChanged += OnSettingChanged;
+        Settings.GunshotsRepairSilencedRolloff.SettingChanged += OnSettingChanged;
+        Settings.GunshotsRepairSlotMixups.SettingChanged += OnSettingChanged;
     }
 
     /// <summary>Stops following the settings and gives the game its original data back.</summary>
@@ -51,96 +59,15 @@ internal static class BankRepair
         Settings.Enabled.SettingChanged -= OnSettingChanged;
         Settings.GunshotsRepairBanks.SettingChanged -= OnSettingChanged;
         Settings.GunshotsRepairSilencedFarBands.SettingChanged -= OnSettingChanged;
-        foreach (var record in Records.Values)
-        {
-            record.Restore();
-        }
-
-        Records.Clear();
-    }
-
-    #region Registry
-
-    /// <summary>Registers every bank on <paramref name="player"/> in its slot class and repairs the new ones.</summary>
-    private static void Register(WeaponSoundPlayer player)
-    {
-        Prune();
-
-        // Unsilenced slots first, so a bank aliased into a silenced slot is classified unsilenced from the start.
-        Note(player.Body, false, null);
-        Note(player.Tail, false, null);
-        Note(player.Doublet, false, null);
-        Note(player.BodySilenced, true, player.Body);
-        Note(player.TailSilenced, true, player.Tail);
-        Note(player.DoubletSilenced, true, player.Doublet);
-    }
-
-    private static void Note(SoundBank bank, bool silencedSlot, SoundBank partner)
-    {
-        if (bank == null)
-        {
-            return;
-        }
-
-        var id = bank.GetInstanceID();
-        if (!Records.TryGetValue(id, out var record))
-        {
-            record = new BankRecord(bank);
-            Records.Add(id, record);
-        }
-
-        if (!record.Note(silencedSlot, partner))
-        {
-            return;
-        }
-
-        // A new bank, or one that was found in another kind of slot or next to another partner: its rules changed.
-        record.Restore();
-        if (Active)
-        {
-            record.Apply(Settings.GunshotsRepairSilencedFarBands.Value);
-        }
-    }
-
-    /// <summary>Drops records of banks whose asset was unloaded; their data is gone with them.</summary>
-    private static void Prune()
-    {
-        List<int> unloaded = null;
-        foreach (var pair in Records)
-        {
-            if (pair.Value.Bank == null)
-            {
-                (unloaded ??= new List<int>()).Add(pair.Key);
-            }
-        }
-
-        if (unloaded == null)
-        {
-            return;
-        }
-
-        for (var i = 0; i < unloaded.Count; i++)
-        {
-            Records.Remove(unloaded[i]);
-        }
+        Settings.GunshotsRepairSilencedRolloff.SettingChanged -= OnSettingChanged;
+        Settings.GunshotsRepairSlotMixups.SettingChanged -= OnSettingChanged;
+        Registry.Clear();
     }
 
     private static void OnSettingChanged(object sender, EventArgs args)
     {
-        // Restore everything, then repair again under the new settings: the result never depends on the history.
-        var active = Active;
-        var silencedFarBands = Settings.GunshotsRepairSilencedFarBands.Value;
-        foreach (var record in Records.Values)
-        {
-            record.Restore();
-            if (active)
-            {
-                record.Apply(silencedFarBands);
-            }
-        }
+        Registry.Reapply(Active, Options);
     }
-
-    #endregion
 
     #region Harmony patches
 
@@ -155,15 +82,11 @@ internal static class BankRepair
         {
             try
             {
-                Register(__instance);
+                Registry.Register(__instance, Active, Options);
             }
             catch (Exception exception)
             {
-                if (!_faulted)
-                {
-                    _faulted = true;
-                    Plugin.Log.LogError("Gunshot bank repair failed for a weapon; further failures are not logged: " + exception);
-                }
+                PatchFault.Report(ref _faulted, "Gunshot bank repair", exception);
             }
         }
     }

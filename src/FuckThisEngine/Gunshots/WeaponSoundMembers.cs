@@ -32,6 +32,12 @@ internal static class WeaponSoundMembers
     /// <summary>Coroutine started by <c>ReleaseOcclusion</c>; a fresh object per played single shot.</summary>
     internal static readonly AccessTools.FieldRef<WeaponSoundPlayer, Coroutine> ReleaseOcclusionCoroutine;
 
+    /// <summary>Loop length in seconds that <c>BeatLn</c> divides by 16; set by <c>Init</c> and the <c>IsSilenced</c> setter.</summary>
+    internal static readonly AccessTools.FieldRef<WeaponSoundPlayer, float> FiringLoopLength;
+
+    /// <summary>The bridge to the player this weapon's sounds belong to (declared by <c>BaseSoundPlayer</c>); null before <c>Init</c>.</summary>
+    internal static readonly AccessTools.FieldRef<BaseSoundPlayer, BaseSoundPlayer.IObserverToPlayerBridge> Bridge;
+
     static WeaponSoundMembers()
     {
         StartFire = Resolve<WeaponSoundPlayer, double>("_startFire");
@@ -40,6 +46,8 @@ internal static class WeaponSoundMembers
         IsFiring = Resolve<WeaponSoundPlayer, bool>("_isFiring");
         Queue = Resolve<WeaponSoundPlayer, SuperBetterAudioQueue>("_queue");
         ReleaseOcclusionCoroutine = Resolve<WeaponSoundPlayer, Coroutine>("_releaseOcclusionCoroutine");
+        FiringLoopLength = Resolve<WeaponSoundPlayer, float>("_firingLoopLength");
+        Bridge = Resolve<BaseSoundPlayer, BaseSoundPlayer.IObserverToPlayerBridge>("playersBridge");
     }
 
     /// <summary>Creates a field reference for a private field after checking that its name and type match.</summary>

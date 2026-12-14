@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.CompilerServices;
+using EFT;
 using EFT.CameraControl;
 using EFT.InventoryLogic;
 using HarmonyLib;
@@ -27,6 +28,8 @@ namespace FuckThisEngine.Gunshots;
 /// skips occluded listeners, subsonic ammo and bullets that do not pass close to the camera only after that, and
 /// allocates a closure, a delegate and a boxed enumerator in <c>GetSonicAudio</c> for the cracks it plays (its
 /// queue items are pooled). That cost is vanilla's, now per round of a burst; this patch itself allocates nothing.
+/// The postfix does not call it for the local player in first person: <c>FireSonicSound</c> returns for that case
+/// before it does anything, so only the call is saved.
 /// </para>
 /// </remarks>
 internal static class CrackEveryShot
@@ -67,7 +70,7 @@ internal static class CrackEveryShot
         private static void Postfix(WeaponSoundPlayer __instance, bool __state, bool __runOriginal, Ammo ammo,
             Vector3 shotPosition, Vector3 shotDirection, bool multiShot)
         {
-            if (!__state || !__runOriginal || !Active)
+            if (!__state || !__runOriginal || !Active || WeaponSoundMembers.Bridge(__instance).PointOfView.IsFirstPerson())
             {
                 return;
             }

@@ -17,6 +17,9 @@ internal static class Settings
     internal static ConfigEntry<bool> FreecamCulling;
     internal static ConfigEntry<bool> GunshotsRepairBanks;
     internal static ConfigEntry<bool> GunshotsRepairSilencedFarBands;
+    internal static ConfigEntry<bool> GunshotsRepairSilencedRolloff;
+    internal static ConfigEntry<bool> GunshotsRepairSlotMixups;
+    internal static ConfigEntry<bool> GunshotsAlignBurstTail;
     internal static ConfigEntry<bool> GunshotsFixLongRangeRelease;
     internal static ConfigEntry<bool> GunshotsOcclusionThroughTail;
     internal static ConfigEntry<bool> GunshotsOccludeReverb;
@@ -26,7 +29,8 @@ internal static class Settings
     internal static ConfigEntry<float> GunshotsCrossEnvFarDistance;
     internal static ConfigEntry<float> GunshotsCrossEnvLowpassNear;
     internal static ConfigEntry<float> GunshotsCrossEnvLowpassFar;
-    internal static ConfigEntry<float> GunshotsCrossEnvMaxVolume;
+    internal static ConfigEntry<float> GunshotsCrossEnvVolumeNear;
+    internal static ConfigEntry<float> GunshotsCrossEnvVolumeFar;
     internal static ConfigEntry<bool> DebugLogging;
     internal static ConfigEntry<bool> DebugSoundProbe;
     // Hotkeys are unbound by default and may only toggle a setting or trigger an action that also exists
@@ -53,10 +57,25 @@ internal static class Settings
                 "Fixes holes and mix-ups in the game's gunshot sound data. Weapons whose far-distance sounds are missing stop being cut short or going silent "
                 + "beyond 100 m, an RPK-16 indoor far tail and the AK-74M suppressed close tail get the right sound. The sound data is only changed in memory "
                 + "and is put back exactly when this is switched off. Takes effect immediately."));
-        GunshotsRepairSilencedFarBands = config.Bind("Gunshots", "RepairSilencedFarBands", false,
+        GunshotsRepairSilencedFarBands = config.Bind("Gunshots", "RepairSilencedFarBands", true,
             Describe(GunshotsCategory, "Also repair suppressed far sounds", 90,
-                "Also fills the missing far-distance sounds of suppressed weapons, so suppressed shots can be heard beyond 100 m. "
-                + "In vanilla they are silent that far, which may be intended. Needs 'Repair gunshot sound data'. Takes effect immediately."));
+                "Also fills the missing far-distance sounds of suppressed weapons, so suppressed shots keep their tail and can be heard beyond 100 m. "
+                + "In vanilla the far sounds of nearly every suppressed weapon are empty and the shot goes silent that far. Needs 'Repair gunshot sound data'. Takes effect immediately."));
+        GunshotsRepairSilencedRolloff = config.Bind("Gunshots", "RepairSilencedRolloff", true,
+            Describe(GunshotsCategory, "Repair suppressed range outliers", 89,
+                "A few suppressed weapons have a gunshot range far off every other suppressed weapon (under 100 m or over 300 m, against 110 to 160 m for the rest). "
+                + "This sets them to the usual range (120 m for too short, 130 m for too long), so they are neither inaudible after a short distance nor heard from across the map. "
+                + "Needs 'Repair gunshot sound data'. Takes effect immediately."));
+        GunshotsRepairSlotMixups = config.Bind("Gunshots", "RepairSlotMixups", true,
+            Describe(GunshotsCategory, "Repair indoor and outdoor mix-ups", 88,
+                "In the sound data of a few weapons an outdoor distance holds an indoor recording, or an indoor distance an outdoor one. "
+                + "This gives that distance the right recording of the same weapon, or the nearest distance's if it has none. "
+                + "Weapons with no recording for a room at all (the AGS-30 and the UTES indoors) are left as they are. Needs 'Repair gunshot sound data'. Takes effect immediately."));
+        GunshotsAlignBurstTail = config.Bind("Gunshots", "AlignBurstTail", true,
+            Describe(GunshotsCategory, "Start the burst tail on the playing loop's beat", 85,
+                "The tail of a held full-auto burst starts on a beat of the looping shot sound. The game times the beat from the sound data's stored loop length, which is wrong for a number of weapons "
+                + "(the M60, the AK-74 family, the suppressed MP9 and the suppressed Glock 17/18C, for example), so their tail started off the beat of the loop that was actually playing. "
+                + "This times it from the loop that plays. Takes effect on the next burst."));
         GunshotsFixLongRangeRelease = config.Bind("Gunshots", "FixLongRangeRelease", true,
             Describe(GunshotsCategory, "Keep far single shots audible", 80,
                 "Single-shot weapons heard from more than about 340 m away had their sound released before it arrived, cutting off the end. "
@@ -78,7 +97,7 @@ internal static class Settings
             Describe(GunshotsCategory, "Muffle far gunshots between indoors and outdoors", 40,
                 "A shot fired inside a building and heard from outside (or the other way round) from far away was barely muffled, because the game's room data puts every room of a big building "
                 + "only a door or two from the outdoors and so counts the shot as almost unobstructed. For such shots this caps the volume and the low-pass cutoff on top of the game's own muffling, "
-                + "closing the cutoff further the farther the shooter is; it never makes a shot louder or brighter. Only gunshots are affected, only when the shooter is at least the start distance away. "
+                + "closing the cutoff and the volume ceiling further the farther the shooter is; it never makes a shot louder or brighter. Only gunshots are affected, only when the shooter is at least the start distance away. "
                 + "The settings below tune it. Takes effect at the next occlusion update of each shot; switching it off returns shots to the game's own values at that update."));
         GunshotsCrossEnvMinDistance = config.Bind("Gunshots", "CrossEnvMinDistance", 100f,
             Describe(GunshotsCategory, "Cross-environment muffling starts at (m)", 39,
@@ -86,8 +105,8 @@ internal static class Settings
                 + "Applies on the next occlusion update.", new AcceptableValueRange<float>(0f, 300f)));
         GunshotsCrossEnvFarDistance = config.Bind("Gunshots", "CrossEnvFarDistance", 400f,
             Describe(GunshotsCategory, "Cross-environment muffling is full at (m)", 38,
-                "Distance in metres from which the far low-pass cutoff applies. Between the start distance and this one the cutoff glides from the near to the far value "
-                + "(log-frequency interpolation: the cutoff changes by the same ratio per metre). Should be larger than the start distance, otherwise the far cutoff applies from the start distance on. "
+                "Distance in metres from which the far low-pass cutoff and the far volume ceiling apply. Between the start distance and this one both glide from the near to the far value "
+                + "(the cutoff and the volume change by the same ratio per metre). Should be larger than the start distance, otherwise the far values apply from the start distance on. "
                 + "Applies on the next occlusion update.", new AcceptableValueRange<float>(100f, 1200f)));
         GunshotsCrossEnvLowpassNear = config.Bind("Gunshots", "CrossEnvLowpassNear", 6000f,
             Describe(GunshotsCategory, "Cross-environment low-pass at the start distance (Hz)", 37,
@@ -97,10 +116,15 @@ internal static class Settings
             Describe(GunshotsCategory, "Cross-environment low-pass at the far distance (Hz)", 36,
                 "Highest frequency in Hz a cross-environment shot keeps at and beyond the full-muffling distance. The game's own cutoff is used when it is lower. "
                 + "Applies on the next occlusion update.", new AcceptableValueRange<float>(500f, 22000f)));
-        GunshotsCrossEnvMaxVolume = config.Bind("Gunshots", "CrossEnvMaxVolume", 0.6f,
-            Describe(GunshotsCategory, "Cross-environment volume ceiling (factor)", 35,
-                "Highest occlusion volume factor a cross-environment shot can have: 1 leaves the volume as the game computes it, 0.6 caps it at 60 % of the shot's normal volume, "
+        GunshotsCrossEnvVolumeNear = config.Bind("Gunshots", "CrossEnvVolumeNear", 0.6f,
+            Describe(GunshotsCategory, "Cross-environment volume ceiling at the start distance (factor)", 35,
+                "Highest occlusion volume factor a cross-environment shot can have at the start distance: 1 leaves the volume as the game computes it, 0.6 caps it at 60 % of the shot's normal volume, "
                 + "and the game's own muffling can only lower it further. Applies on the next occlusion update.",
+                new AcceptableValueRange<float>(0.05f, 1f)));
+        GunshotsCrossEnvVolumeFar = config.Bind("Gunshots", "CrossEnvVolumeFar", 0.3f,
+            Describe(GunshotsCategory, "Cross-environment volume ceiling at the far distance (factor)", 34,
+                "Highest occlusion volume factor a cross-environment shot can have at and beyond the full-muffling distance; the ceiling glides there from the start distance value. "
+                + "The game's own muffling can only lower it further. 0 is not offered because the game does not start a shot whose volume factor is 0. Applies on the next occlusion update.",
                 new AcceptableValueRange<float>(0.05f, 1f)));
 
         DebugLogging = config.Bind("Debug", "Logging", false,

@@ -111,7 +111,6 @@ internal static partial class SoundProbe
         typeof(SimpleSourcePlayPatch)
     };
 
-    private static AccessTools.FieldRef<BaseSoundPlayer, BaseSoundPlayer.IObserverToPlayerBridge> _bridgeRef;
     private static AccessTools.FieldRef<BetterSource, bool> _includedRef;
     private static Harmony _harmony;
     private static object _raid;
@@ -134,7 +133,6 @@ internal static partial class SoundProbe
     {
         // Resolve and validate the private members now, not when the probe first fires.
         RuntimeHelpers.RunClassConstructor(typeof(WeaponSoundMembers).TypeHandle);
-        _bridgeRef = WeaponSoundMembers.Resolve<BaseSoundPlayer, BaseSoundPlayer.IObserverToPlayerBridge>("playersBridge");
         _includedRef = WeaponSoundMembers.Resolve<BetterSource, bool>("IncludedInOcclusionProcess");
         ResolveRoomMembers();
         ResolveSpatialMembers();
@@ -328,7 +326,10 @@ internal static partial class SoundProbe
     {
         return "[probe] raid start. Gunshot fixes active: bank repair " + OnOff(BankRepair.Active)
             + " (suppressed far bands " + OnOff(BankRepair.Active && Settings.GunshotsRepairSilencedFarBands.Value)
-            + "), long-range release " + OnOff(LongRangeRelease.Active)
+            + ", suppressed rolloff " + OnOff(BankRepair.Active && Settings.GunshotsRepairSilencedRolloff.Value)
+            + ", slot mix-ups " + OnOff(BankRepair.Active && Settings.GunshotsRepairSlotMixups.Value)
+            + "), burst tail alignment " + OnOff(BurstTailAlignment.Active)
+            + ", long-range release " + OnOff(LongRangeRelease.Active)
             + ", spatial audio guard " + OnOff(SpatialAudioGuard.Active)
             + ", occlusion through tail " + OnOff(OcclusionThroughTail.Active)
             + ", reverb occlusion " + OnOff(ReverbOcclusion.Active)

@@ -661,7 +661,7 @@ internal static partial class SoundProbe
     {
         try
         {
-            return _bridgeRef(player).PointOfView == EPointOfView.FirstPerson ? "first" : "other";
+            return WeaponSoundMembers.Bridge(player).PointOfView == EPointOfView.FirstPerson ? "first" : "other";
         }
         catch (NullReferenceException)
         {
@@ -673,7 +673,7 @@ internal static partial class SoundProbe
     {
         try
         {
-            return _bridgeRef(player).Environment.ToString();
+            return WeaponSoundMembers.Bridge(player).Environment.ToString();
         }
         catch (NullReferenceException)
         {
@@ -686,7 +686,7 @@ internal static partial class SoundProbe
     {
         try
         {
-            return _bridgeRef(player).isWeaponTriggerPressed.ToString();
+            return WeaponSoundMembers.Bridge(player).isWeaponTriggerPressed.ToString();
         }
         catch (NullReferenceException)
         {

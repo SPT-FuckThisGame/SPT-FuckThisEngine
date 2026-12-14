@@ -38,10 +38,10 @@ namespace FuckThisEngine.Gunshots;
 /// <see cref="ReverbOcclusion"/>) and so follow the volume ceiling.
 /// </para>
 /// <para>
-/// The cutoff ceiling interpolates between the near and far values in log-frequency (a constant ratio per metre)
-/// from the start to the far distance. The patch allocates nothing; the probe record table only grows while the
-/// probe is recording.
-/// </para>
+/// The cutoff and the volume ceilings interpolate between their near and far values by the same rule (see
+/// <see cref="Ceiling"/>): a constant ratio per metre between the start and the far distance, which is log-frequency
+/// for the cutoff and a constant number of dB per metre for the volume. The patch allocates nothing; the probe record
+/// table only grows while the probe is recording.
 /// </remarks>
 internal static class MuffleCrossEnvironment
 {
@@ -178,8 +178,12 @@ internal static class MuffleCrossEnvironment
             applied = distance >= Settings.GunshotsCrossEnvMinDistance.Value;
         }
 
-        var ceilingLowPass = applied ? LowPassCeiling(distance) : float.NaN;
-        var ceilingVolume = applied ? Settings.GunshotsCrossEnvMaxVolume.Value : float.NaN;
+        var ceilingLowPass = applied
+            ? Ceiling(distance, Settings.GunshotsCrossEnvLowpassNear.Value, Settings.GunshotsCrossEnvLowpassFar.Value)
+            : float.NaN;
+        var ceilingVolume = applied
+            ? Ceiling(distance, Settings.GunshotsCrossEnvVolumeNear.Value, Settings.GunshotsCrossEnvVolumeFar.Value)
+            : float.NaN;
         var vanillaVolume = source.OcclusionVolumeFactor;
         var vanillaLowPass = float.NaN;
 
@@ -216,16 +220,15 @@ internal static class MuffleCrossEnvironment
     }
 
     /// <summary>
-    /// The cutoff ceiling at <paramref name="distance"/>: the near value at the start distance, the far value from the
-    /// far distance on, a constant ratio per metre in between. A far distance not beyond the start distance means the
-    /// far value everywhere.
+    /// A ceiling at <paramref name="distance"/> between a <paramref name="near"/> and a <paramref name="far"/> value
+    /// (both above 0): the near value at the start distance, the far value from the far distance on, a constant ratio
+    /// per metre in between. A far distance not beyond the start distance means the far value everywhere.
     /// </summary>
-    private static float LowPassCeiling(float distance)
+    private static float Ceiling(float distance, float near, float far)
     {
         var start = Settings.GunshotsCrossEnvMinDistance.Value;
         var span = Settings.GunshotsCrossEnvFarDistance.Value - start;
         var t = span > 0f ? Mathf.Clamp01((distance - start) / span) : 1f;
-        var near = Settings.GunshotsCrossEnvLowpassNear.Value;
-        return near * Mathf.Pow(Settings.GunshotsCrossEnvLowpassFar.Value / near, t);
+        return near * Mathf.Pow(far / near, t);
     }
 }
