@@ -44,7 +44,7 @@ try
     var optionsType = plugin.GetType("FuckThisEngine.Gunshots.BankRepairOptions", true);
     var recordType = plugin.GetType("FuckThisEngine.Gunshots.BankRecord", true);
     var loopLength = plugin.GetType("FuckThisEngine.Gunshots.BurstTailAlignment", true).GetMethod("LoopLength", all);
-    var options = System.Activator.CreateInstance(optionsType, all, null, new object[] { true, true, true }, null);
+    var options = System.Activator.CreateInstance(optionsType, all, null, new object[] { true, true }, null);
     registry = System.Activator.CreateInstance(registryType, all, null, new object[0], null);
     var register = registryType.GetMethod("Register", all);
     var clear = registryType.GetMethod("Clear", all);
@@ -169,16 +169,9 @@ try
             if (!byRuleBanks.ContainsKey(rule)) byRuleBanks[rule] = new System.Collections.Generic.SortedDictionary<string, int>();
             byRuleBanks[rule][bank.name] = (byRuleBanks[rule].ContainsKey(bank.name) ? byRuleBanks[rule][bank.name] : 0) + 1;
             var line = rule + " " + bank.name + " ";
-            if ((bool)Prop(change, "IsGroup"))
-            {
-                var env = (int)Field(change, "Environment");
-                var group = (int)Field(change, "Group");
-                line += "env" + env + " g" + group + ": [" + Names((EFT.DistanceVarity)Field(change, "OriginalGroup")) + "] -> [" + Names(bank.Environments[env].Clips[group]) + "]";
-            }
-            else
-            {
-                line += "rolloff " + (float)Field(change, "OriginalRolloff") + " -> " + bank.Rolloff;
-            }
+            var env = (int)Field(change, "Environment");
+            var group = (int)Field(change, "Group");
+            line += "env" + env + " g" + group + ": [" + Names((EFT.DistanceVarity)Field(change, "OriginalGroup")) + "] -> [" + Names(bank.Environments[env].Clips[group]) + "]";
 
             changeLines.Add(line + "  (weapons: " + string.Join(", ", weaponsOf[id].GetRange(0, System.Math.Min(3, weaponsOf[id].Count)).ToArray()) + ")");
         }
@@ -192,12 +185,10 @@ try
         var silencedInUnsilenced = new System.Collections.Generic.List<string>();
         var mixups = new System.Collections.Generic.List<string>();
         var unfixable = new System.Collections.Generic.List<string>();
-        var rolloff = new System.Collections.Generic.List<string>();
         foreach (var pair in bankById)
         {
             var bank = pair.Value;
             var id = pair.Key;
-            if (silencedOnly.Contains(id) && (bank.Rolloff < 100f || bank.Rolloff > 300f)) rolloff.Add(bank.name + " rolloff " + bank.Rolloff);
             if (unsilencedOnly.Contains(id))
             {
                 for (var e = 0; e < EnvCount(bank); e++)
@@ -242,17 +233,25 @@ try
             }
         }
 
-        return new[] { empty, silencedInUnsilenced, mixups, unfixable, rolloff };
+        return new[] { empty, silencedInUnsilenced, mixups, unfixable };
     };
 
     var after = Scan();
     report.AppendLine();
-    report.AppendLine("== repaired state: empty groups " + after[0].Count + ", silenced clips in unsilenced banks " + after[1].Count + ", indoor/outdoor mix-ups " + after[2].Count + " (left alone, no right clip: " + after[3].Count + "), silenced-only rolloff out of [100,300] " + after[4].Count);
+    report.AppendLine("== repaired state: empty groups " + after[0].Count + ", silenced clips in unsilenced banks " + after[1].Count + ", indoor/outdoor mix-ups " + after[2].Count + " (left alone, no right clip: " + after[3].Count + ")");
     foreach (var l in after[0]) { report.AppendLine("  EMPTY " + l); failures.Add("empty group left: " + l); }
     foreach (var l in after[1]) { report.AppendLine("  SILENCED-IN-UNSILENCED " + l); failures.Add("silenced clip in unsilenced bank: " + l); }
     foreach (var l in after[2]) { report.AppendLine("  MIXUP " + l); failures.Add("slot mix-up left: " + l); }
     foreach (var l in after[3]) report.AppendLine("  no right clip, unchanged: " + l);
-    foreach (var l in after[4]) { report.AppendLine("  ROLLOFF " + l); failures.Add("silenced rolloff out of range: " + l); }
+
+    // The repair never touches a bank's Rolloff (the PB's 70 m and the Mjolnir's 600 m are authored on purpose).
+    var rolloffChanged = 0;
+    foreach (var pair in bankById)
+    {
+        if (pair.Value.Rolloff != snapRolloff[pair.Key]) { rolloffChanged++; failures.Add("the repair changed the Rolloff of " + pair.Value.name + ": " + snapRolloff[pair.Key] + " -> " + pair.Value.Rolloff); }
+    }
+
+    report.AppendLine("== rolloff: " + rolloffChanged + " banks have another Rolloff after the repair than before");
 
     // ---- idempotency: applying again must change nothing
     var changeCountAgain = 0;
@@ -348,7 +347,7 @@ try
     report.AppendLine("auto banks whose stored length is off by over 20 ms from a clip: " + mismatchBanks.Count);
     foreach (var l in mismatchBanks) report.AppendLine("  " + l);
 
-    // ---- synthetic bank: the branches no shipped bank reaches (a group mixing rooms, nearest-group fallback, rolloff clamp)
+    // ---- synthetic bank: the branches no shipped bank reaches (a group mixing rooms, nearest-group fallback)
     var synthetic = new System.Collections.Generic.List<string>();
     System.Func<string, AudioClip> Clip = n => { var c = AudioClip.Create(n, 100, 1, 44100, false); c.name = n; created.Add(c); return c; };
     System.Func<string[], EFT.DistanceVarity> Group = ns => { var g = new EFT.DistanceVarity(); g.Clips = new AudioClip[ns.Length]; for (var i = 0; i < ns.Length; i++) g.Clips[i] = Clip(ns[i]); return g; };
@@ -359,7 +358,6 @@ try
     var blendField = typeof(EFT.SoundBank).GetField("BlendOptions");
     synth.GetType().GetField("BlendOptions").SetValue(synth, typeof(ScriptableObject).IsAssignableFrom(blendField.FieldType) ? (object)ScriptableObject.CreateInstance(blendField.FieldType) : System.Activator.CreateInstance(blendField.FieldType));
     if (synth.BlendOptions is UnityEngine.Object blendObject) created.Add(blendObject);
-    synth.Rolloff = 600f;
     var synthOutdoor = new EFT.EnvironmentVariety();
     synthOutdoor.Clips = new EFT.DistanceVarity[] { Group(new[] { "s_outdoor_a" }), Group(new[] { "s_outdoor_b", "s_indoor_c" }), Group(new[] { "s_indoor_d" }) };
     var synthIndoor = new EFT.EnvironmentVariety();
@@ -372,7 +370,6 @@ try
     recordType.GetMethod("Note", all).Invoke(synthRecord, new object[] { true, null });
     apply.Invoke(synthRecord, new object[] { options });
     System.Action<bool, string> Check = (ok, what) => { synthetic.Add((ok ? "ok   " : "FAIL ") + what); if (!ok) failures.Add("synthetic: " + what); };
-    Check(synth.Rolloff == 130f, "silenced-only rolloff 600 -> 130 (is " + synth.Rolloff + ")");
     Check(Names(synthOutdoor.Clips[1]) == "s_outdoor_b", "mixed outdoor group keeps its outdoor clip only (is [" + Names(synthOutdoor.Clips[1]) + "])");
     Check(synthOutdoor.Clips[2] == synthOutdoor.Clips[1], "all-indoor outdoor far group takes the nearest right group, the repaired mid group");
     Check(Names(synthIndoor.Clips[1]) == "s_indoor_x" && synthIndoor.Clips[1] == synthIndoor.Clips[0], "outdoor clip in the indoor mid group: the close group replaces it");
@@ -384,7 +381,7 @@ try
     foreach (var change in (System.Collections.IEnumerable)Prop(synthRecord, "Changes")) syntheticChangesAgain++;
     Check(syntheticChanges == syntheticChangesAgain, "a second Apply adds no journal entries (" + syntheticChanges + " entries)");
     recordType.GetMethod("Restore", all).Invoke(synthRecord, null);
-    Check(synth.Rolloff == 600f && synthOutdoor.Clips[1] == originalOutdoor1 && synthOutdoor.Clips[2] == originalOutdoor2 && synthIndoor.Clips[1] == originalIndoor1, "Restore puts the rolloff and every group back");
+    Check(synthOutdoor.Clips[1] == originalOutdoor1 && synthOutdoor.Clips[2] == originalOutdoor2 && synthIndoor.Clips[1] == originalIndoor1, "Restore puts every group back");
     report.AppendLine();
     report.AppendLine("== synthetic bank");
     foreach (var l in synthetic) report.AppendLine("  " + l);
@@ -396,7 +393,6 @@ try
     foreach (var pair in bankById)
     {
         var bank = pair.Value;
-        if (bank.Rolloff != snapRolloff[pair.Key]) { restoreBad++; failures.Add("restore: rolloff of " + bank.name); }
         var snap = snapGroups[pair.Key];
         for (var e = 0; e < snap.Length; e++)
             for (var g = 0; g < snap[e].Length; g++)
@@ -404,12 +400,11 @@ try
     }
 
     report.AppendLine();
-    report.AppendLine("== restore: " + restoreBad + " banks/groups differ from the snapshot after Clear");
+    report.AppendLine("== restore: " + restoreBad + " groups differ from the snapshot after Clear");
 
     // ---- the vanilla state, for the numbers
     var before = Scan();
-    report.AppendLine("== vanilla state: empty groups " + before[0].Count + " (silenced " + before[0].FindAll(s => s.EndsWith("(silenced)")).Count + "), silenced clips in unsilenced banks " + before[1].Count + ", mix-ups " + before[2].Count + " (+" + before[3].Count + " with no right clip), silenced-only rolloff out of [100,300] " + before[4].Count);
-    foreach (var l in before[4]) report.AppendLine("  vanilla ROLLOFF " + l);
+    report.AppendLine("== vanilla state: empty groups " + before[0].Count + " (silenced " + before[0].FindAll(s => s.EndsWith("(silenced)")).Count + "), silenced clips in unsilenced banks " + before[1].Count + ", mix-ups " + before[2].Count + " (+" + before[3].Count + " with no right clip)");
     foreach (var l in before[2]) report.AppendLine("  vanilla MIXUP " + l);
     foreach (var l in before[1]) report.AppendLine("  vanilla SILENCED-IN-UNSILENCED " + l);
 }

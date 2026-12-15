@@ -33,7 +33,6 @@ internal static class BankRepair
     /// <summary>The optional rules as currently set.</summary>
     internal static BankRepairOptions Options => new(
         Settings.GunshotsRepairSilencedFarBands.Value,
-        Settings.GunshotsRepairSilencedRolloff.Value,
         Settings.GunshotsRepairSlotMixups.Value);
 
     /// <summary>Whether <paramref name="bank"/> was found on a weapon sound player since the plugin started.</summary>
@@ -49,7 +48,6 @@ internal static class BankRepair
         Settings.Enabled.SettingChanged += OnSettingChanged;
         Settings.GunshotsRepairBanks.SettingChanged += OnSettingChanged;
         Settings.GunshotsRepairSilencedFarBands.SettingChanged += OnSettingChanged;
-        Settings.GunshotsRepairSilencedRolloff.SettingChanged += OnSettingChanged;
         Settings.GunshotsRepairSlotMixups.SettingChanged += OnSettingChanged;
     }
 
@@ -59,7 +57,6 @@ internal static class BankRepair
         Settings.Enabled.SettingChanged -= OnSettingChanged;
         Settings.GunshotsRepairBanks.SettingChanged -= OnSettingChanged;
         Settings.GunshotsRepairSilencedFarBands.SettingChanged -= OnSettingChanged;
-        Settings.GunshotsRepairSilencedRolloff.SettingChanged -= OnSettingChanged;
         Settings.GunshotsRepairSlotMixups.SettingChanged -= OnSettingChanged;
         Registry.Clear();
     }

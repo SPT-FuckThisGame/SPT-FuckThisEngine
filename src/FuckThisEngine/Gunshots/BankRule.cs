@@ -12,9 +12,6 @@ internal enum BankRule
     /// <summary>R3: a silenced bank's close group holding the paired unsilenced bank's close clip takes over the mid group.</summary>
     LeakedClose,
 
-    /// <summary>R4: a silenced-only bank's <c>Rolloff</c> outside the range every other silenced bank uses is set to its typical value.</summary>
-    SilencedRolloff,
-
-    /// <summary>R5: an outdoor group holding an "indoor" clip, or an indoor group holding an "outdoor" clip, takes the right clips.</summary>
+    /// <summary>R4: an outdoor group holding an "indoor" clip, or an indoor group holding an "outdoor" clip, takes the right clips.</summary>
     SlotMixup,
 }

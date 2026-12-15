@@ -17,7 +17,6 @@ internal static class Settings
     internal static ConfigEntry<bool> FreecamCulling;
     internal static ConfigEntry<bool> GunshotsRepairBanks;
     internal static ConfigEntry<bool> GunshotsRepairSilencedFarBands;
-    internal static ConfigEntry<bool> GunshotsRepairSilencedRolloff;
     internal static ConfigEntry<bool> GunshotsRepairSlotMixups;
     internal static ConfigEntry<bool> GunshotsAlignBurstTail;
     internal static ConfigEntry<bool> GunshotsFixLongRangeRelease;
@@ -61,11 +60,6 @@ internal static class Settings
             Describe(GunshotsCategory, "Also repair suppressed far sounds", 90,
                 "Also fills the missing far-distance sounds of suppressed weapons, so suppressed shots keep their tail and can be heard beyond 100 m. "
                 + "In vanilla the far sounds of nearly every suppressed weapon are empty and the shot goes silent that far. Needs 'Repair gunshot sound data'. Takes effect immediately."));
-        GunshotsRepairSilencedRolloff = config.Bind("Gunshots", "RepairSilencedRolloff", true,
-            Describe(GunshotsCategory, "Repair suppressed range outliers", 89,
-                "A few suppressed weapons have a gunshot range far off every other suppressed weapon (under 100 m or over 300 m, against 110 to 160 m for the rest). "
-                + "This sets them to the usual range (120 m for too short, 130 m for too long), so they are neither inaudible after a short distance nor heard from across the map. "
-                + "Needs 'Repair gunshot sound data'. Takes effect immediately."));
         GunshotsRepairSlotMixups = config.Bind("Gunshots", "RepairSlotMixups", true,
             Describe(GunshotsCategory, "Repair indoor and outdoor mix-ups", 88,
                 "In the sound data of a few weapons an outdoor distance holds an indoor recording, or an indoor distance an outdoor one. "

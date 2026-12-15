@@ -326,7 +326,6 @@ internal static partial class SoundProbe
     {
         return "[probe] raid start. Gunshot fixes active: bank repair " + OnOff(BankRepair.Active)
             + " (suppressed far bands " + OnOff(BankRepair.Active && Settings.GunshotsRepairSilencedFarBands.Value)
-            + ", suppressed rolloff " + OnOff(BankRepair.Active && Settings.GunshotsRepairSilencedRolloff.Value)
             + ", slot mix-ups " + OnOff(BankRepair.Active && Settings.GunshotsRepairSlotMixups.Value)
             + "), burst tail alignment " + OnOff(BurstTailAlignment.Active)
             + ", long-range release " + OnOff(LongRangeRelease.Active)

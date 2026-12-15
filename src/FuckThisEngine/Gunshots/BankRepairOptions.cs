@@ -10,16 +10,12 @@ internal readonly struct BankRepairOptions
     /// <summary>R1 also fills the empty far bands of silenced-only banks.</summary>
     internal readonly bool SilencedFarBands;
 
-    /// <summary>R4: out-of-range rolloffs of silenced-only banks.</summary>
-    internal readonly bool SilencedRolloff;
-
-    /// <summary>R5: indoor clips in outdoor groups and outdoor clips in indoor groups.</summary>
+    /// <summary>R4: indoor clips in outdoor groups and outdoor clips in indoor groups.</summary>
     internal readonly bool SlotMixups;
 
-    internal BankRepairOptions(bool silencedFarBands, bool silencedRolloff, bool slotMixups)
+    internal BankRepairOptions(bool silencedFarBands, bool slotMixups)
     {
         SilencedFarBands = silencedFarBands;
-        SilencedRolloff = silencedRolloff;
         SlotMixups = slotMixups;
     }
 }

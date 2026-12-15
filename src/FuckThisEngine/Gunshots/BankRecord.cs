@@ -8,21 +8,20 @@ namespace FuckThisEngine.Gunshots;
 
 /// <summary>
 /// One <see cref="SoundBank"/> the plugin has seen on a <see cref="WeaponSoundPlayer"/>: the slots it was found in,
-/// the repair rules for its distance bands and rolloff, and the journal that undoes every change.
+/// the repair rules for its distance bands, and the journal that undoes every change.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <c>SoundBank.PickClipsByDistance</c> reads three clip groups per environment (close, mid, far) and never falls
-/// back to a neighbouring group, so an empty group means a null clip. The group rules replace one
-/// <see cref="DistanceVarity"/> reference in <see cref="EnvironmentVariety.Clips"/> with another existing one (R5
+/// back to a neighbouring group, so an empty group means a null clip. The rules replace one
+/// <see cref="DistanceVarity"/> reference in <see cref="EnvironmentVariety.Clips"/> with another existing one (R4
 /// allocates one new group only for a group that mixes environments; no bank holds one today); no array is edited
-/// and no clip is created, so the original reference is all the journal needs to hold. R4 replaces
-/// <see cref="SoundBank.Rolloff"/>, a float, and journals the old value.
+/// and no clip is created, so the original reference is all the journal needs to hold.
 /// </para>
 /// <para>
 /// The rules depend on the slot a bank is used in, not on its name: <c>Body</c>, <c>Tail</c> and <c>Doublet</c>
 /// are unsilenced slots, their <c>*Silenced</c> counterparts silenced slots. A bank found in any unsilenced slot is
-/// treated as unsilenced, whatever other slots reference it. R2 and R5 read clip names ("silenced", "indoor",
+/// treated as unsilenced, whatever other slots reference it. R2 and R4 read clip names ("silenced", "indoor",
 /// "outdoor"), the only thing that marks those mix-ups in the data.
 /// </para>
 /// </remarks>
@@ -41,18 +40,6 @@ internal sealed class BankRecord
     private const string SilencMarker = "silenc";
     private const string IndoorMarker = "indoor";
     private const string OutdoorMarker = "outdoor";
-
-    /// <summary>Lowest <c>Rolloff</c> (metres) a silenced-only bank keeps; every other silenced bank has 110 or more.</summary>
-    internal const float SilencedRolloffMin = 100f;
-
-    /// <summary>Highest <c>Rolloff</c> (metres) a silenced-only bank keeps; every other silenced bank has 160 or less.</summary>
-    internal const float SilencedRolloffMax = 300f;
-
-    /// <summary>The rolloff of a silenced-only bank above <see cref="SilencedRolloffMax"/>: what most silenced banks use.</summary>
-    private const float SilencedRolloffForTooHigh = 130f;
-
-    /// <summary>The rolloff of a silenced-only bank below <see cref="SilencedRolloffMin"/>: what most silenced banks use.</summary>
-    private const float SilencedRolloffForTooLow = 120f;
 
     private readonly List<BankChange> _journal = new(4);
 
@@ -116,11 +103,6 @@ internal sealed class BankRecord
             return;
         }
 
-        if (SilencedOnly && options.SilencedRolloff)
-        {
-            ClampSilencedRolloff();
-        }
-
         if (bank.BlendOptions == null || bank.Environments == null)
         {
             // Without blend options only group 0 is ever used, so there is no band to repair.
@@ -139,7 +121,7 @@ internal sealed class BankRecord
 
             if (SilencedOnly)
             {
-                // Before every other group rule: R3 must see the mid group as authored, not one R1 or R5 copied.
+                // Before every other group rule: R3 must see the mid group as authored, not one R1 or R4 copied.
                 ReplaceLeakedClose(environment, groups);
             }
 
@@ -164,20 +146,13 @@ internal sealed class BankRecord
         }
     }
 
-    /// <summary>Puts every replaced group and rolloff back, newest first.</summary>
+    /// <summary>Puts every replaced group back, newest first.</summary>
     internal void Restore()
     {
         for (var i = _journal.Count - 1; i >= 0; i--)
         {
             var change = _journal[i];
-            if (change.IsGroup)
-            {
-                change.Owner[change.Group] = change.OriginalGroup;
-            }
-            else if (Bank != null)
-            {
-                Bank.Rolloff = change.OriginalRolloff;
-            }
+            change.Owner[change.Group] = change.OriginalGroup;
         }
 
         _journal.Clear();
@@ -239,39 +214,7 @@ internal sealed class BankRecord
     }
 
     /// <summary>
-    /// R4: a silenced-only bank whose <c>Rolloff</c> lies outside [<see cref="SilencedRolloffMin"/>,
-    /// <see cref="SilencedRolloffMax"/>] gets the value most silenced banks use. The body bank's rolloff is the
-    /// audible range of the shot (the audio source's rolloff distance, also the supersonic crack's range); a tail
-    /// bank's is never read.
-    /// </summary>
-    private void ClampSilencedRolloff()
-    {
-        var rolloff = Bank.Rolloff;
-        float replacement;
-        if (rolloff > SilencedRolloffMax)
-        {
-            replacement = SilencedRolloffForTooHigh;
-        }
-        else if (rolloff < SilencedRolloffMin)
-        {
-            replacement = SilencedRolloffForTooLow;
-        }
-        else
-        {
-            return;
-        }
-
-        _journal.Add(BankChange.ForRolloff(BankRule.SilencedRolloff, rolloff));
-        Bank.Rolloff = replacement;
-
-        if (Plugin.DebugEnabled)
-        {
-            Plugin.LogDebug("Gunshot bank repair: " + Bank.name + " " + BankRule.SilencedRolloff + ": " + rolloff + " -> " + replacement);
-        }
-    }
-
-    /// <summary>
-    /// R5: an outdoor group (environment 0) holding a clip named "indoor", or an indoor group (environment 1)
+    /// R4: an outdoor group (environment 0) holding a clip named "indoor", or an indoor group (environment 1)
     /// holding one named "outdoor", plays the wrong room. It keeps its own clips of the right environment when it
     /// has any; otherwise it takes the nearest group of the same environment that has clips and none of the wrong
     /// one (the nearer band wins a tie). A bank with no right clip in the environment is left as authored (the AGS
@@ -317,7 +260,7 @@ internal sealed class BankRecord
 
     private void Replace(BankRule rule, int environment, DistanceVarity[] groups, int index, DistanceVarity replacement)
     {
-        var change = BankChange.ForGroup(rule, environment, groups, index);
+        var change = new BankChange(rule, environment, groups, index);
         _journal.Add(change);
         groups[index] = replacement;
 
