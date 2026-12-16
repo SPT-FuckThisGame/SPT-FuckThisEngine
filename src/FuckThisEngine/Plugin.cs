@@ -3,6 +3,7 @@ using BepInEx;
 using BepInEx.Logging;
 using FuckThisEngine.Freecam;
 using FuckThisEngine.Gunshots;
+using FuckThisEngine.Rendering;
 using HarmonyLib;
 
 namespace FuckThisEngine;
@@ -29,6 +30,7 @@ public sealed class Plugin : BaseUnityPlugin
         TryStart("Gunshot reverb occlusion", () => ReverbOcclusion.Install(_harmony, gameObject));
         TryStart("Gunshot crack on every shot", () => CrackEveryShot.Install(_harmony));
         TryStart("Gunshot cross-environment muffling", () => MuffleCrossEnvironment.Install(_harmony));
+        TryStart("Terrain detail", TerrainDetail.Install);
         TryStart("Sound probe", SoundProbe.Install);
         Log.LogInfo(PluginInfo.Name + " " + PluginInfo.Version + " loaded.");
     }
@@ -48,6 +50,7 @@ public sealed class Plugin : BaseUnityPlugin
         // Data first: the bank journal restores the game's sound data, the probe has its own Harmony instance.
         SoundProbe.Uninstall();
         BankRepair.Uninstall();
+        TerrainDetail.Uninstall();
         _harmony?.UnpatchSelf();
         _harmony = null;
     }

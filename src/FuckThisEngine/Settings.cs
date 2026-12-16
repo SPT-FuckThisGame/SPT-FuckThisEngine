@@ -10,6 +10,7 @@ internal static class Settings
     private const string GeneralCategory = "1. General";
     private const string FreecamCategory = "2. Freecam";
     private const string GunshotsCategory = "3. Gunshots";
+    private const string TerrainCategory = "4. Terrain";
     private const string DebugCategory = "9. Debug";
 
     internal static ConfigEntry<bool> Enabled;
@@ -30,6 +31,8 @@ internal static class Settings
     internal static ConfigEntry<float> GunshotsCrossEnvLowpassFar;
     internal static ConfigEntry<float> GunshotsCrossEnvVolumeNear;
     internal static ConfigEntry<float> GunshotsCrossEnvVolumeFar;
+    internal static ConfigEntry<bool> TerrainRefineHeightmap;
+    internal static ConfigEntry<float> TerrainHeightmapPixelError;
     internal static ConfigEntry<bool> DebugLogging;
     internal static ConfigEntry<bool> DebugSoundProbe;
     // Hotkeys are unbound by default and may only toggle a setting or trigger an action that also exists
@@ -120,6 +123,17 @@ internal static class Settings
                 "Highest occlusion volume factor a cross-environment shot can have at and beyond the full-muffling distance; the ceiling glides there from the start distance value. "
                 + "The game's own muffling can only lower it further. 0 is not offered because the game does not start a shot whose volume factor is 0. Applies on the next occlusion update.",
                 new AcceptableValueRange<float>(0.05f, 1f)));
+
+        TerrainRefineHeightmap = config.Bind("Terrain", "RefineHeightmap", true,
+            Describe(TerrainCategory, "Stop the ground reshaping as you walk", 100,
+                "The game draws the ground of the outdoor maps with a coarse level of detail that switches to a finer one only when you are close, "
+                + "so hills, ditches and bumps visibly change shape as you move. This draws the ground with much less simplification. "
+                + "Costs some GPU time on the outdoor maps. Takes effect immediately."));
+        TerrainHeightmapPixelError = config.Bind("Terrain", "HeightmapPixelError", 3f,
+            Describe(TerrainCategory, "Ground detail error (pixels)", 90,
+                "How far, in screen pixels, the simplified ground may stray from its real shape before a finer level of detail is used. "
+                + "Lower is more accurate and costs more GPU time; 1 is the most accurate. The game uses 15 (Woods) to 40 (Shoreline, Lighthouse). "
+                + "Needs 'Stop the ground reshaping as you walk'. Takes effect immediately.", new AcceptableValueRange<float>(1f, 40f)));
 
         DebugLogging = config.Bind("Debug", "Logging", false,
             Describe(DebugCategory, "Debug logging", 100, "Write extra diagnostics to BepInEx/LogOutput.log.", advanced: true));

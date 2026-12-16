@@ -11,6 +11,7 @@ Read `skill://tarkov-modding` before any work in this repo. It holds the shared 
 - Per-frame gunshot work must not sit in a base method that runs for every audio source (`BetterSource.UpdateSourceVolume`). `ReverbOcclusion` hooks `ReverbSuperSource.PlayScheduled`, which only gunshot queues use, and its `ReverbDonorPump` stays disabled while no gunshot reverb source is registered.
 - `MuffleCrossEnvironment` is a postfix on `CombinedSpatialAudioOccluder.ApplyOcclusionToSource` only (player containers use the Combined occluder; both the recompute and the cached update path reach it). The player container is shared by voices, gear, steps and gunshots, so it decides per source (`source is ReverbSuperSource`, which only the Gunshots group uses) and never per container. It only lowers the low-pass target (through `AudioEQFilterBase.SetTargetLowPassSettings`) and `OcclusionVolumeFactor` after vanilla wrote them; it never touches `OcclusionEffect`, the mixer group choice, the high-pass or the cached parameters, so switching it off needs no restore step: the next vanilla update rewrites the targets.
 - The sound probe owns the Harmony id `PluginInfo.Guid + ".probe"`. It is patched only while `Debug` / `SoundProbe` is on and unpatched when it goes off; keep every probe patch under that id so it costs nothing when off. The probe's `spatial` samples attach `SpatialProbeTap` components to a few audio sources; they are destroyed when the probe goes off.
+- Terrain detail (`Rendering/TerrainDetail.cs`) sets the heightmap pixel error through the quality-level override (`QualitySettings.terrainQualityOverrides` / `terrainPixelError`), never per terrain, and writes the saved quality-level flags and value back when switched off or on plugin destroy.
 - Reflected members and patch targets with their EFT build: `docs/source-notes.md`. Game facts: `$TARKOV_KB` notes on the spatial-audio listener room, trigger room culling and `audio/weapon-gunshot-distance-bands.md`.
 
 ## Persisted contracts
@@ -32,4 +33,5 @@ BepInEx config (`Settings.cs`), section / key:
 - `Gunshots` / `CrossEnvMinDistance`, `Gunshots` / `CrossEnvFarDistance`
 - `Gunshots` / `CrossEnvLowpassNear`, `Gunshots` / `CrossEnvLowpassFar`
 - `Gunshots` / `CrossEnvVolumeNear`, `Gunshots` / `CrossEnvVolumeFar`
+- `Terrain` / `RefineHeightmap`, `Terrain` / `HeightmapPixelError`
 - `Debug` / `Logging`, `Debug` / `LoggingHotkey`, `Debug` / `SoundProbe`
